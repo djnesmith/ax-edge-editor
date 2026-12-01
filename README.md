@@ -45,6 +45,7 @@ On startup a connected AX-Edge wins; the last choice (USB / Bluetooth / virtual)
 - **Save** (and restoring or rearranging) first reads the slot and stores a safety copy in `%LOCALAPPDATA%\AxEdgeEditor\slot-backups`, then writes all blocks and reads them back to verify.
 - Full backups made in the app go next to the newest existing backup (the repository's `backups/` when run from source), otherwise to `Documents\AX Edge Editor\Backups`.
 - The status bar at the bottom shows what the editor is doing right now (connecting step by step, loading or saving a program block by block, backups), with a progress bar when the amount of work is known; *History* lists the last finished operations.
+- **Playing shows the zones:** the notes you play on the unit light up on the keyboard in *Parts & zones*, and each part's key and velocity bar marks whether that part sounds (a dot) or not (a tick). Nothing is sent to the unit for this.
 - Logs (every message sent to the unit, errors) are in `%LOCALAPPDATA%\AxEdgeEditor\logs\editor-yyyyMMdd.log`.
 
 ### Language

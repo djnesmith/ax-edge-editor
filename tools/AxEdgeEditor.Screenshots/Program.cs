@@ -156,6 +156,21 @@ Console.WriteLine($"open: shown from cache while verifying {verifyingShown}, aft
 vm.Message = null;
 Pump(vm.OpenProgramAsync(1));
 
+// played notes: the virtual unit "plays" a chord; the zones show which parts sound
+if (vm.Session?.VirtualUnit is { } unit)
+{
+    vm.Editor!.ShowTabCommand.Execute("parts");
+    unit.Play(48, 100);
+    unit.Play(64, 40);
+    unit.Play(72, 110);
+    Dispatcher.UIThread.RunJobs();
+    Console.WriteLine($"played: {string.Join(", ", vm.Editor.PlayedNotes.OrderBy(n => n.Key).Select(n => $"{n.Key}/{n.Value}"))}, version {vm.Editor.PlayedVersion}");
+    Shot("35-played-notes");
+    foreach (var n in new[] { 48, 64, 72 }) unit.Play(n, 0);
+    Dispatcher.UIThread.RunJobs();
+    Console.WriteLine($"played after release: {vm.Editor.PlayedNotes.Count}");
+}
+
 vm.NavigateCommand.Execute("system");
 var sys = (SystemViewModel)vm.CurrentPage!;
 Pump(Task.Run(async () => { while (!sys.IsLoaded && sys.Status is null) await Task.Delay(20); }));
