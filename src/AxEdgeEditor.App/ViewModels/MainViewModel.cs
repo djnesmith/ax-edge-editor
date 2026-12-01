@@ -103,6 +103,19 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void Navigate(string page) => Page = page;
 
+    // Ctrl+Z / Ctrl+Y act on the program editor only while it is on screen
+    [RelayCommand]
+    private void Undo()
+    {
+        if (IsProgramPage) Editor?.UndoCommand.Execute(null);
+    }
+
+    [RelayCommand]
+    private void Redo()
+    {
+        if (IsProgramPage) Editor?.RedoCommand.Execute(null);
+    }
+
     // ---------------- connection ----------------
 
     private readonly AppSettings _settings = AppSettings.Load();
