@@ -45,6 +45,7 @@ On startup a connected AX-Edge wins; the last choice (USB / Bluetooth / virtual)
 - **Save** (and restoring or rearranging) first reads the slot and stores a safety copy in `%LOCALAPPDATA%\AxEdgeEditor\slot-backups`, then writes all blocks and reads them back to verify.
 - Full backups made in the app go next to the newest existing backup (the repository's `backups/` when run from source), otherwise to `Documents\AX Edge Editor\Backups`.
 - The status bar at the bottom shows what the editor is doing right now (connecting step by step, loading or saving a program block by block, backups), with a progress bar when the amount of work is known; *History* lists the last finished operations.
+- **Copy from…** (next to the program tabs) takes settings over from another program: a part's sound & mix, zones, EQ or MFX into any part, or the program's IFX, chorus, reverb, arpeggio, vocoder (with its carrier) or controller functions. The source is read fresh from the unit; the result is ordinary unsaved edits.
 - Logs (every message sent to the unit, errors) are in `%LOCALAPPDATA%\AxEdgeEditor\logs\editor-yyyyMMdd.log`.
 
 ### Language

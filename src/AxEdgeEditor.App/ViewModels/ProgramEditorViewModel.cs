@@ -47,6 +47,7 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         SelectedPart = Parts[0];
 
         Program.Changed += OnProgramChanged;
+        CopyFrom = new CopyFromViewModel(number, program, library, () => _session, _statusBar, RefreshAfterCopy);
     }
 
     public int Number { get; }
@@ -230,6 +231,28 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
     {
         _live?.Dispose();
         _live = null;
+    }
+
+    /// <summary>The "Copy from another program" panel.</summary>
+    public CopyFromViewModel CopyFrom { get; }
+
+    [ObservableProperty]
+    public partial bool IsCopyOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleCopy() => IsCopyOpen = !IsCopyOpen;
+
+    /// <summary>Settings were copied in from another program: every tab re-reads its values.</summary>
+    private void RefreshAfterCopy()
+    {
+        foreach (var p in Parts) p.Refresh();
+        Controllers.Refresh();
+        Effects.Refresh();
+        Eq.Refresh();
+        Arpeggio.Refresh();
+        Carrier.Refresh();
+        Vocoder.Refresh();
+        OnPropertyChanged(string.Empty);
     }
 
     [RelayCommand]
