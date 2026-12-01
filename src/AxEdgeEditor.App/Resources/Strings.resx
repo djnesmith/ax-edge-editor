@@ -376,4 +376,6 @@
   <data name="SysEffectsHint" xml:space="preserve"><value>Used by programs whose chorus / reverb source is set to System (Program → Effects).</value></data>
   <data name="StVerifyingProgram" xml:space="preserve"><value>{0} shown from the cache – checking it against the unit…</value></data>
   <data name="ProgramChangedOnUnit" xml:space="preserve"><value>{0} has changed on the unit since it was last read – showing the current version.</value></data>
+  <data name="PrevProgramTip" xml:space="preserve"><value>Previous program (PgUp)</value></data>
+  <data name="NextProgramTip" xml:space="preserve"><value>Next program (PgDn)</value></data>
 </root>

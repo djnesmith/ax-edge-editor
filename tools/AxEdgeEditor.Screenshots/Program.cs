@@ -156,6 +156,29 @@ Console.WriteLine($"open: shown from cache while verifying {verifyingShown}, aft
 vm.Message = null;
 Pump(vm.OpenProgramAsync(1));
 
+// keyboard shortcuts, pressed for real on the window
+void Press(Avalonia.Input.Key key, Avalonia.Input.RawInputModifiers mods = Avalonia.Input.RawInputModifiers.None)
+{
+    window.KeyPress(key, mods, Avalonia.Input.PhysicalKey.None, null);
+    window.KeyRelease(key, mods, Avalonia.Input.PhysicalKey.None, null);
+    for (var i = 0; i < 100 && vm.IsBusy; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(10); }
+    Dispatcher.UIThread.RunJobs();
+}
+Pump(vm.OpenProgramAsync(6));
+window.Focus();
+Press(Avalonia.Input.Key.PageDown);
+var afterPgDn = vm.Editor!.Number;
+Press(Avalonia.Input.Key.PageUp);
+var afterPgUp = vm.Editor!.Number;
+Press(Avalonia.Input.Key.D2, Avalonia.Input.RawInputModifiers.Control);
+var pageAfterCtrl2 = vm.Page;
+Press(Avalonia.Input.Key.D1, Avalonia.Input.RawInputModifiers.Control);
+vm.Editor.Parts[0].Level = 55;
+Press(Avalonia.Input.Key.S, Avalonia.Input.RawInputModifiers.Control);
+Pump(Task.Run(async () => { for (var i = 0; i < 200 && vm.Editor.IsDirty; i++) await Task.Delay(20); }));
+Console.WriteLine($"keys: PgDn P{afterPgDn:000}, PgUp P{afterPgUp:000}, Ctrl+2 page '{pageAfterCtrl2}', Ctrl+1 page '{vm.Page}', Ctrl+S saved {!vm.Editor.IsDirty} (unit level {vm.Session!.ReadProgram(6).Parts[0].Level})");
+Pump(vm.OpenProgramAsync(1));
+
 vm.NavigateCommand.Execute("system");
 var sys = (SystemViewModel)vm.CurrentPage!;
 Pump(Task.Run(async () => { while (!sys.IsLoaded && sys.Status is null) await Task.Delay(20); }));

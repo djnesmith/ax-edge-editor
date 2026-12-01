@@ -376,4 +376,6 @@
   <data name="SysEffectsHint" xml:space="preserve"><value>Používají je programy, které mají u chorusu / reverbu zdroj Systém (Program → Efekty).</value></data>
   <data name="StVerifyingProgram" xml:space="preserve"><value>{0} zobrazen z cache – ověřuji ho v nástroji…</value></data>
   <data name="ProgramChangedOnUnit" xml:space="preserve"><value>{0} se v nástroji od posledního načtení změnil – zobrazuji aktuální verzi.</value></data>
+  <data name="PrevProgramTip" xml:space="preserve"><value>Předchozí program (PgUp)</value></data>
+  <data name="NextProgramTip" xml:space="preserve"><value>Další program (PgDn)</value></data>
 </root>
