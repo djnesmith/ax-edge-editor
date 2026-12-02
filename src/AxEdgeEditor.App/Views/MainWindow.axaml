@@ -1,11 +1,12 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:AxEdgeEditor.App.ViewModels"
+        xmlns:model="using:AxEdgeEditor.Core.Model"
         xmlns:res="using:AxEdgeEditor.App.Resources"
         xmlns:services="using:AxEdgeEditor.App.Services"
         x:Class="AxEdgeEditor.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/app-icon.png"
         Title="AX Edge Editor"
         Width="1440" Height="900" MinWidth="1180" MinHeight="720"
         WindowStartupLocation="CenterScreen">
@@ -21,7 +22,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <Button Classes="ghost" Padding="10,6" Command="{Binding PreviousProgramCommand}" ToolTip.Tip="{x:Static res:Strings.PrevProgram}">‹</Button>
+                    <Button Classes="ghost" Padding="10,6" Command="{Binding PreviousProgramCommand}" ToolTip.Tip="{x:Static res:Strings.PrevProgramTip}">‹</Button>
                     <Border Background="{StaticResource FieldBrush}" BorderBrush="{StaticResource FieldBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,0" Height="36" MinWidth="300">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <TextBlock Classes="mono" Foreground="{StaticResource MutedBrush}" Text="{Binding Editor.NumberLabel}" VerticalAlignment="Center" />
@@ -32,27 +33,77 @@
                             <TextBlock Text="BPM" Classes="muted" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                    <Button Classes="ghost" Padding="10,6" Command="{Binding NextProgramCommand}" ToolTip.Tip="{x:Static res:Strings.NextProgram}">›</Button>
+                    <Button Classes="ghost" Padding="10,6" Command="{Binding NextProgramCommand}" ToolTip.Tip="{x:Static res:Strings.NextProgramTip}">›</Button>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" Margin="14,0,0,0" VerticalAlignment="Center">
-                    <Border Classes="badge" Background="{StaticResource WarnBgBrush}" VerticalAlignment="Center" CornerRadius="13" Padding="10,4"
-                            IsVisible="{Binding Editor.IsDirty, FallbackValue=False}">
-                        <TextBlock Text="{Binding Editor.DirtyLabel}" Foreground="{StaticResource WarnTextBrush}" FontSize="12" FontWeight="Medium" />
-                    </Border>
+                    <!-- "Unsaved · n changes": click for the list of changes, saved value → edit -->
+                    <Button Classes="changes" VerticalAlignment="Center" IsVisible="{Binding Editor.IsDirty, FallbackValue=False}"
+                            ToolTip.Tip="{x:Static res:Strings.ChgTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Editor.DirtyLabel}" />
+                            <TextBlock Text="▾" FontSize="10" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel Width="520" Spacing="8" Margin="4">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Editor.DirtyLabel}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+                                        <TextBlock Classes="h2" Text="{x:Static res:Strings.UnsavedTitle}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{x:Static res:Strings.ChgHint}" />
+                                    <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl ItemsSource="{Binding Editor.ChangeGroups, FallbackValue={x:Null}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ChangeGroup">
+                                                    <StackPanel Margin="0,6,12,4" Spacing="2">
+                                                        <TextBlock Text="{Binding Section}" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2" />
+                                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="model:ParameterChange">
+                                                                    <Grid ColumnDefinitions="190,*" Margin="8,2,0,2">
+                                                                        <TextBlock Text="{Binding Label}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                                                                        <WrapPanel Grid.Column="1" IsVisible="{Binding From, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                                            <TextBlock Text="{Binding From}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                                                                            <TextBlock Text="  →  " Foreground="{StaticResource FaintBrush}" FontSize="12" />
+                                                                            <TextBlock Text="{Binding To}" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
+                                                                        </WrapPanel>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <CheckBox IsChecked="{Binding Editor.LiveEdit, FallbackValue=False}" IsEnabled="{Binding Editor.CanWrite, FallbackValue=False}"
                               Content="{x:Static res:Strings.Live}" FontSize="12"
                               ToolTip.Tip="{x:Static res:Strings.LiveTip}" />
+                    <!-- A/B: hear the saved version against the edits (live edit only) -->
+                    <ToggleButton x:Name="CompareButton" Classes="seg" Content="A/B" VerticalAlignment="Center"
+                                  IsChecked="{Binding Editor.IsPlayingSaved, FallbackValue=False}"
+                                  IsEnabled="{Binding Editor.CanCompare, FallbackValue=False}"
+                                  IsVisible="{Binding Editor.LiveEdit, FallbackValue=False}" />
+                    <Border Classes="badge" Background="{StaticResource InfoBgBrush}" VerticalAlignment="Center" CornerRadius="13" Padding="10,4"
+                            IsVisible="{Binding Editor.IsPlayingSaved, FallbackValue=False}">
+                        <TextBlock Text="{x:Static res:Strings.PlayingSaved}" Foreground="{StaticResource InfoTextBrush}" FontSize="12" FontWeight="Medium" />
+                    </Border>
                 </StackPanel>
 
-                <Button Grid.Column="4" x:Name="ConnectionButton" Classes="ghost" Margin="0,0,10,0" Padding="12,6" VerticalAlignment="Center"
-                        ToolTip.Tip="{x:Static res:Strings.ConnectionTip}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource OkBrush}" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding ConnectionLabel}" FontSize="12" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"
+                <!-- in the star column: the label shortens when the window is narrow -->
+                <Button Grid.Column="3" x:Name="ConnectionButton" Classes="ghost" Margin="12,0,10,0" Padding="12,6" VerticalAlignment="Center"
+                        HorizontalAlignment="Right" MaxWidth="320" ToolTip.Tip="{x:Static res:Strings.ConnectionTip}">
+                    <DockPanel>
+                        <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" Fill="{StaticResource OkBrush}" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Right" Text="▾" FontSize="11" Margin="8,0,0,0" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ConnectionLabel}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding ConnectionLabel}" />
-                        <TextBlock Text="▾" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-                    </StackPanel>
+                    </DockPanel>
                     <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedRight">
                             <StackPanel Width="380" Spacing="10" Margin="4" x:Name="ConnectionPanel">
@@ -90,9 +141,15 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-                <Button Grid.Column="5" Classes="ghost" Margin="0,0,8,0" Command="{Binding Editor.RevertCommand, FallbackValue={x:Null}}"
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" Margin="0,0,8,0">
+                <Button x:Name="UndoButton" Classes="ghost" Padding="8,7" Command="{Binding Editor.UndoCommand, FallbackValue={x:Null}}"
+                        IsEnabled="{Binding Editor.CanUndo, FallbackValue=False}" Content="↶" FontSize="15" />
+                <Button x:Name="RedoButton" Classes="ghost" Padding="8,7" Command="{Binding Editor.RedoCommand, FallbackValue={x:Null}}"
+                        IsEnabled="{Binding Editor.CanRedo, FallbackValue=False}" Content="↷" FontSize="15" />
+                <Button Classes="ghost" Command="{Binding Editor.RevertCommand, FallbackValue={x:Null}}"
                         IsEnabled="{Binding Editor.IsDirty, FallbackValue=False}" Content="{x:Static res:Strings.Revert}" />
-                <Button Grid.Column="6" Classes="primary" Command="{Binding Editor.SaveCommand, FallbackValue={x:Null}}"
+                </StackPanel>
+                <Button Grid.Column="6" x:Name="SaveButton" Classes="primary" Command="{Binding Editor.SaveCommand, FallbackValue={x:Null}}"
                         Content="{Binding SaveLabel}" />
             </Grid>
         </Border>
@@ -104,10 +161,10 @@
             <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0" Padding="10,14">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Spacing="2">
-                        <Button Classes="nav" Classes.selected="{Binding IsProgramPage}" Command="{Binding NavigateCommand}" CommandParameter="program" Content="{x:Static res:Strings.NavProgram}" />
-                        <Button Classes="nav" Classes.selected="{Binding IsLibraryPage}" Command="{Binding NavigateCommand}" CommandParameter="library" Content="{x:Static res:Strings.NavLibrary}" />
-                        <Button Classes="nav" Classes.selected="{Binding IsBackupsPage}" Command="{Binding NavigateCommand}" CommandParameter="backups" Content="{x:Static res:Strings.NavBackups}" />
-                        <Button Classes="nav" Classes.selected="{Binding IsSystemPage}" Command="{Binding NavigateCommand}" CommandParameter="system" Content="{x:Static res:Strings.NavSystem}" />
+                        <Button x:Name="NavProgramButton" Classes="nav" Classes.selected="{Binding IsProgramPage}" Command="{Binding NavigateCommand}" CommandParameter="program" Content="{x:Static res:Strings.NavProgram}" />
+                        <Button x:Name="NavLibraryButton" Classes="nav" Classes.selected="{Binding IsLibraryPage}" Command="{Binding NavigateCommand}" CommandParameter="library" Content="{x:Static res:Strings.NavLibrary}" />
+                        <Button x:Name="NavBackupsButton" Classes="nav" Classes.selected="{Binding IsBackupsPage}" Command="{Binding NavigateCommand}" CommandParameter="backups" Content="{x:Static res:Strings.NavBackups}" />
+                        <Button x:Name="NavSystemButton" Classes="nav" Classes.selected="{Binding IsSystemPage}" Command="{Binding NavigateCommand}" CommandParameter="system" Content="{x:Static res:Strings.NavSystem}" />
                         <!-- a newer release is out: stays here after the dialog was closed -->
                         <Button Classes="update" Command="{Binding OpenReleaseCommand}" IsVisible="{Binding HasUpdate}" ToolTip.Tip="{Binding UpdateTip}" Margin="0,8,0,0">
                             <StackPanel Orientation="Horizontal" Spacing="8">

@@ -199,6 +199,72 @@ dialog.Show(window);
 for (var i = 0; i < 5; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
 dialog.CaptureRenderedFrame()?.Save(Path.Combine(outDir, "33-unsaved-dialog.png"));
 dialog.Close();
+// undo / redo: one quick action = one step; undo back to the loaded state clears "unsaved"
+Pump(vm.OpenProgramAsync(4));
+var level4 = vm.Editor!.Parts[0].Level;
+vm.Editor.Parts[0].Level = 12;
+Thread.Sleep(1100);
+vm.Editor.Parts[1].SetKeyRange(40, 52);
+var stepsAfterEdits = vm.Editor.History.UndoCount;
+Shot("34-undo-available");
+vm.UndoCommand.Execute(null);
+var afterOneUndo = (vm.Editor.Parts[1].KeyLow, vm.Editor.Parts[0].Level);
+vm.UndoCommand.Execute(null);
+var cleanAfterUndo = !vm.Editor.IsDirty && vm.Editor.Parts[0].Level == level4;
+vm.RedoCommand.Execute(null);
+Console.WriteLine($"undo: steps {stepsAfterEdits}, after 1 undo key low {afterOneUndo.Item1} level {afterOneUndo.Item2}, clean after 2 undos {cleanAfterUndo}, redo level {vm.Editor.Parts[0].Level}, can redo {vm.Editor.CanRedo}");
+vm.Editor.RevertCommand.Execute(null);
+// keyboard shortcuts, pressed for real on the window
+var commandKey = OperatingSystem.IsMacOS() ? Avalonia.Input.RawInputModifiers.Meta : Avalonia.Input.RawInputModifiers.Control;
+void Press(Avalonia.Input.Key key, Avalonia.Input.RawInputModifiers mods = Avalonia.Input.RawInputModifiers.None)
+{
+    window.KeyPress(key, mods, Avalonia.Input.PhysicalKey.None, null);
+    window.KeyRelease(key, mods, Avalonia.Input.PhysicalKey.None, null);
+    for (var i = 0; i < 100 && vm.IsBusy; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(10); }
+    Dispatcher.UIThread.RunJobs();
+}
+Pump(vm.OpenProgramAsync(6));
+window.Focus();
+Press(Avalonia.Input.Key.PageDown);
+var afterPgDn = vm.Editor!.Number;
+Press(Avalonia.Input.Key.PageUp);
+var afterPgUp = vm.Editor!.Number;
+Press(Avalonia.Input.Key.D2, commandKey);
+var pageAfterCtrl2 = vm.Page;
+Press(Avalonia.Input.Key.D1, commandKey);
+vm.Editor.Parts[0].Level = 55;
+Press(Avalonia.Input.Key.S, commandKey);
+Pump(Task.Run(async () => { for (var i = 0; i < 200 && vm.Editor.IsDirty; i++) await Task.Delay(20); }));
+Console.WriteLine($"keys: PgDn P{afterPgDn:000}, PgUp P{afterPgUp:000}, cmd+2 page '{pageAfterCtrl2}', cmd+1 page '{vm.Page}', cmd+S saved {!vm.Editor.IsDirty} (unit level {vm.Session!.ReadProgram(6).Parts[0].Level})");
+Pump(vm.OpenProgramAsync(1));
+// played notes: the virtual unit "plays" a chord; the zones show which parts sound
+if (vm.Session?.VirtualUnit is { } unit)
+{
+    vm.Editor!.ShowTabCommand.Execute("parts");
+    unit.Play(48, 100);
+    unit.Play(64, 40);
+    unit.Play(72, 110);
+    Dispatcher.UIThread.RunJobs();
+    Console.WriteLine($"played: {string.Join(", ", vm.Editor.PlayedNotes.OrderBy(n => n.Key).Select(n => $"{n.Key}/{n.Value}"))}, version {vm.Editor.PlayedVersion}");
+    Shot("35-played-notes");
+    foreach (var n in new[] { 48, 64, 72 }) unit.Play(n, 0);
+    Dispatcher.UIThread.RunJobs();
+    Console.WriteLine($"played after release: {vm.Editor.PlayedNotes.Count}");
+}
+// copy from another program: MFX + EQ of part 2 of P012 into part 1, the arpeggio of P003
+Pump(vm.OpenProgramAsync(8));
+var copy = vm.Editor!.CopyFrom;
+vm.Editor.IsCopyOpen = true;
+copy.Source = copy.Sources.First(o => o.Number == 12);
+copy.FromPart = 1; copy.ToPart = 0; copy.Mfx = true; copy.Eq = true; copy.Arpeggio = false;
+Shot("36-copy-from-panel");
+Pump(copy.CopyCommand.ExecuteAsync(null));
+var p12 = vm.Session!.ReadProgram(12);
+var mfxSame = p12.Block("Program MFX 2").Data.AsSpan().SequenceEqual(vm.Editor.Program.Block("Program MFX 1").Data);
+var eqSame = p12.Block("Program EQ 2").Data.AsSpan().SequenceEqual(vm.Editor.Program.Block("Program EQ 1").Data);
+Console.WriteLine($"copy: MFX 2 of P012 -> MFX 1 {mfxSame}, EQ {eqSame}, dirty {vm.Editor.IsDirty} ({vm.Editor.ChangeCount} values), status '{copy.Status}'");
+Shot("37-copy-from-done");
+vm.Editor.RevertCommand.Execute(null);
 Pump(vm.OpenProgramAsync(1));
 
 vm.NavigateCommand.Execute("system");
@@ -245,6 +311,18 @@ vm.Editor.ShowTabCommand.Execute("parts");
 vm.Editor.Parts[1].SetKeyRange(36, 62);
 vm.Editor.Parts[0].Level = 90;
 Shot("05-program-edited");
+
+// A/B: live edit on, Ctrl+B plays the saved version (editing paused), Ctrl+B again back to the edits
+vm.Editor.LiveEdit = true;
+Pump(Task.Delay(300));
+vm.CompareShortcutCommand.Execute(null);
+Pump(Task.Delay(300));
+var abSaved = vm.Editor.IsPlayingSaved && !vm.Editor.IsEditable;
+Shot("40-program-ab");
+vm.CompareShortcutCommand.Execute(null);
+Pump(Task.Delay(300));
+Console.WriteLine($"a/b: saved version playing {abSaved}, back to edits {!vm.Editor.IsPlayingSaved && vm.Editor.IsEditable}, still dirty {vm.Editor.IsDirty}");
+vm.Editor.LiveEdit = false;
 
 Pump(vm.Editor.SaveCommand.ExecuteAsync(null));
 Console.WriteLine($"save status: {vm.Editor.Status}; dirty after save: {vm.Editor.IsDirty}");

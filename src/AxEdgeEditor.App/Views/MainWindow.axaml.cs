@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input;
+using AxEdgeEditor.App.Resources;
+using AxEdgeEditor.App.Services;
 using AxEdgeEditor.App.ViewModels;
 
 namespace AxEdgeEditor.App.Views;
@@ -42,8 +45,65 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainViewModel vm)
+            {
                 vm.ConfirmUnsaved = prompt => new UnsavedChangesDialog(prompt).ShowDialog<UnsavedChoice>(this);
+                AddShortcuts(vm);
+            }
         };
+    }
+
+    private bool _shortcutsAdded;
+
+    /// <summary>
+    /// Keyboard shortcuts with the command key each platform expects: ⌘ on macOS, Ctrl elsewhere. ⌘Z / ⇧⌘Z undo and
+    /// redo (Windows also Ctrl+Y), ⌘S saves, ⌘B switches A/B (saved ↔ edited, live edit), ⌘1…4 open Program, Library, Backups and System, PgUp / PgDn (also with ⌘)
+    /// step through the programs. The tooltips name the same keys. On macOS the ⌘ shortcuts belong to the menu bar
+    /// (<see cref="MacMenu"/>), which shows them; binding them here as well would run them twice.
+    /// </summary>
+    private void AddShortcuts(MainViewModel vm)
+    {
+        if (_shortcutsAdded) return;
+        _shortcutsAdded = true;
+        var mac = OperatingSystem.IsMacOS();
+        var command = mac ? KeyModifiers.Meta : KeyModifiers.Control;
+        string Keys(string key) => mac ? "⌘" + key : "Ctrl+" + key;
+        MacMenu.Attach(this, vm);
+        void Bind(Key key, KeyModifiers modifiers, System.Windows.Input.ICommand cmd, string? parameter = null, bool inMacMenu = false)
+        {
+            if (mac && inMacMenu) return;
+            var binding = new KeyBinding { Gesture = new KeyGesture(key, modifiers), Command = cmd };
+            if (parameter is not null) binding.CommandParameter = parameter;
+            KeyBindings.Add(binding);
+        }
+
+        Bind(Key.Z, command, vm.UndoCommand, inMacMenu: true);
+        Bind(Key.Z, command | KeyModifiers.Shift, vm.RedoCommand, inMacMenu: true);
+        if (!mac) Bind(Key.Y, command, vm.RedoCommand);
+        ToolTip.SetTip(UndoButton, Localization.Format(Strings.UndoTip, Keys("Z")));
+        ToolTip.SetTip(RedoButton, Localization.Format(Strings.RedoTip, mac ? "⇧⌘Z" : "Ctrl+Y"));
+
+        Bind(Key.S, command, vm.SaveShortcutCommand, inMacMenu: true);
+        ToolTip.SetTip(SaveButton, Keys("S"));
+
+        Bind(Key.B, command, vm.CompareShortcutCommand, inMacMenu: true);
+        ToolTip.SetTip(CompareButton, Localization.Format(Strings.CompareTip, Keys("B")));
+
+        foreach (var modifiers in new[] { KeyModifiers.None, command })
+        {
+            Bind(Key.PageUp, modifiers, vm.StepProgramCommand, "previous");
+            Bind(Key.PageDown, modifiers, vm.StepProgramCommand, "next");
+        }
+
+        var pages = new (Key Key, string Page, Button Button)[]
+        {
+            (Key.D1, "program", NavProgramButton), (Key.D2, "library", NavLibraryButton),
+            (Key.D3, "backups", NavBackupsButton), (Key.D4, "system", NavSystemButton),
+        };
+        for (var i = 0; i < pages.Length; i++)
+        {
+            Bind(pages[i].Key, command, vm.NavigateCommand, pages[i].Page, inMacMenu: true);
+            ToolTip.SetTip(pages[i].Button, Keys((i + 1).ToString()));
+        }
     }
 
     private bool _restoringSelection;

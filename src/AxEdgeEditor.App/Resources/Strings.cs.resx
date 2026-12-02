@@ -30,7 +30,8 @@
   <data name="TabControllers" xml:space="preserve"><value>Ovladače</value></data>
   <data name="TabEffects" xml:space="preserve"><value>Efekty</value></data>
   <data name="KeyRange" xml:space="preserve"><value>Rozsah kláves</value></data>
-  <data name="KeyRangeHint" xml:space="preserve"><value>Táhni konce pruhů nebo celý pruh · klik vybere part</value></data>
+  <data name="KeyRangeHint" xml:space="preserve"><value>Táhni konce pruhů nebo celý pruh · klik vybere part · zahraj na klávesy a uvidíš, které party zazní</value></data>
+  <data name="KeyOverviewTip" xml:space="preserve"><value>Celá klaviatura, C-1 až G9 (kam dosáhne Octave ±3) · přesuň okno tažením nebo kliknutím · nebo posouvej klaviaturu do stran (trackpad, Shift+kolečko)</value></data>
   <data name="Velocity" xml:space="preserve"><value>Síla úhozu (velocity)</value></data>
   <data name="VelocityHint" xml:space="preserve"><value>Vrstvení podle síly úhozu, 1–127</value></data>
   <data name="SectionNotReady" xml:space="preserve"><value>Tahle sekce zatím není hotová. Data se čtou i ukládají celá, jen pro ně ještě není editor.</value></data>
@@ -383,4 +384,78 @@
   <data name="UpdateDownload" xml:space="preserve"><value>Stáhnout novou verzi</value></data>
   <data name="UpdateAvailable" xml:space="preserve"><value>Vyšla verze {0}</value></data>
   <data name="UpdateTip" xml:space="preserve"><value>Používáš {0}, nejnovější je {1} – kliknutím otevřeš stránku ke stažení</value></data>
+  <data name="UnsavedTitle" xml:space="preserve"><value>Neuložené změny</value></data>
+  <data name="UnsavedProgram" xml:space="preserve"><value>{0} {1} má neuložené změny (změněných hodnot: {2}). Uložit je nejdřív do nástroje?</value></data>
+  <data name="UnsavedSystem" xml:space="preserve"><value>Systémové nastavení má nezapsané změny (změněných hodnot: {0}). Zapiš je na obrazovce Systém, nebo je zahoď.</value></data>
+  <data name="UnsavedSave" xml:space="preserve"><value>Uložit</value></data>
+  <data name="UnsavedDiscard" xml:space="preserve"><value>Zahodit</value></data>
+  <data name="UnsavedStay" xml:space="preserve"><value>Zůstat</value></data>
+  <data name="UndoTip" xml:space="preserve"><value>Zpět ({0})</value></data>
+  <data name="RedoTip" xml:space="preserve"><value>Znovu ({0})</value></data>
+  <data name="PrevProgramTip" xml:space="preserve"><value>Předchozí program (PgUp)</value></data>
+  <data name="NextProgramTip" xml:space="preserve"><value>Další program (PgDn)</value></data>
+  <data name="CopyFromButton" xml:space="preserve"><value>Kopírovat z…</value></data>
+  <data name="CopyFromTip" xml:space="preserve"><value>Převzít nastavení z jiného programu (zvuk partu, zóny, EQ, MFX, nebo efekty, arpeggio, vocoder, ovladače)</value></data>
+  <data name="CopyFromTitle" xml:space="preserve"><value>Kopírovat z</value></data>
+  <data name="CopyPartCaption" xml:space="preserve"><value>Z PARTU</value></data>
+  <data name="CopyIntoThis" xml:space="preserve"><value>tohoto programu</value></data>
+  <data name="CopyToneAndMix" xml:space="preserve"><value>Zvuk a mix</value></data>
+  <data name="CopyToneAndMixTip" xml:space="preserve"><value>Zvuk, hlasitost, pan, ladění, mono/poly, sendy</value></data>
+  <data name="CopyZones" xml:space="preserve"><value>Zóny</value></data>
+  <data name="CopyZonesTip" xml:space="preserve"><value>Rozsah kláves a úhozu, zapnutí, arpeggio a přepínače ovladačů</value></data>
+  <data name="CopyProgramCaption" xml:space="preserve"><value>Z CELÉHO PROGRAMU</value></data>
+  <data name="CopyVocoderTip" xml:space="preserve"><value>Nastavení vocoderu i nosný zvuk (jeho zvuk, zóna a EQ)</value></data>
+  <data name="CopyControllersTip" xml:space="preserve"><value>Funkce a zdroje ribbonu, mod baru, knobu, pedálu a tlačítek – ne jméno, hlasitost ani tempo</value></data>
+  <data name="CopyButton" xml:space="preserve"><value>Zkopírovat</value></data>
+  <data name="CopyHint" xml:space="preserve"><value>Zdroj se čte čerstvě z nástroje. Zkopírované nastavení se stane běžnými úpravami tohoto programu – uložením ho zachováš.</value></data>
+  <data name="CopyNothingChosen" xml:space="preserve"><value>Vyber, co se má zkopírovat.</value></data>
+  <data name="CopyNotKnown" xml:space="preserve"><value>{0} není offline celý známý – pro kopírování z něj se připoj k nástroji.</value></data>
+  <data name="CopyDone" xml:space="preserve"><value>Zkopírováno z {0} {1} – zatím neuloženo.</value></data>
+  <data name="CompareTip" xml:space="preserve"><value>A/B: místo tvých úprav zahraje uloženou verzi programu, a zase zpět ({0}). Editor mezitím ukazuje uložené hodnoty a upravovat nejde. Jen se zapnutým Živě a neuloženými změnami.</value></data>
+  <data name="PlayingSaved" xml:space="preserve"><value>Hraje uložená verze</value></data>
+  <data name="ChgTip" xml:space="preserve"><value>Neuložené změny – kliknutím zobrazíš, co se změnilo, z uložené hodnoty na tvou úpravu</value></data>
+  <data name="ChgHint" xml:space="preserve"><value>Uložená hodnota → tvoje úprava. Vrátit změny je všechny zahodí, Uložit je zapíše do slotu.</value></data>
+  <data name="ChgOther" xml:space="preserve"><value>Další data: {0} B</value></data>
+  <data name="ChgPart" xml:space="preserve"><value>Part {0}</value></data>
+  <data name="ChgPartEq" xml:space="preserve"><value>EQ partu {0}</value></data>
+  <data name="ChgCarrierEq" xml:space="preserve"><value>EQ nosného zvuku</value></data>
+  <data name="ChgName" xml:space="preserve"><value>Název</value></data>
+  <data name="ChgTone" xml:space="preserve"><value>Zvuk</value></data>
+  <data name="ChgChorusSource" xml:space="preserve"><value>Chorus z</value></data>
+  <data name="ChgReverbSource" xml:space="preserve"><value>Reverb z</value></data>
+  <data name="ChgFunction" xml:space="preserve"><value>{0} – funkce</value></data>
+  <data name="ChgSource" xml:space="preserve"><value>{0} – zdroj</value></data>
+  <data name="ChgMode" xml:space="preserve"><value>{0} – režim</value></data>
+  <data name="ChgSens" xml:space="preserve"><value>{0} – citlivost</value></data>
+  <data name="ChgTarget" xml:space="preserve"><value>{0} – cíl</value></data>
+  <data name="ChgButtons" xml:space="preserve"><value>Tlačítka</value></data>
+  <data name="ChgOutput" xml:space="preserve"><value>Výstup</value></data>
+  <data name="ChgPortamentoTime" xml:space="preserve"><value>Délka portamenta</value></data>
+  <data name="ChgScaleTune" xml:space="preserve"><value>Scale tune {0}</value></data>
+  <data name="ChgPartOn" xml:space="preserve"><value>Part zapnutý</value></data>
+  <data name="ChgKeyLow" xml:space="preserve"><value>Nejnižší klávesa</value></data>
+  <data name="ChgKeyHigh" xml:space="preserve"><value>Nejvyšší klávesa</value></data>
+  <data name="ChgKeyFadeLow" xml:space="preserve"><value>Fade kláves dole</value></data>
+  <data name="ChgKeyFadeHigh" xml:space="preserve"><value>Fade kláves nahoře</value></data>
+  <data name="ChgVelocityFadeLow" xml:space="preserve"><value>Fade velocity dole</value></data>
+  <data name="ChgVelocityFadeHigh" xml:space="preserve"><value>Fade velocity nahoře</value></data>
+  <data name="ChgController" xml:space="preserve"><value>Ovladač: {0}</value></data>
+  <data name="ChgOnOff" xml:space="preserve"><value>Zap. / vyp.</value></data>
+  <data name="ChgType" xml:space="preserve"><value>Typ</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>O aplikaci AX Edge Editor</value></data>
+  <data name="MenuEdit" xml:space="preserve"><value>Úpravy</value></data>
+  <data name="MenuUndo" xml:space="preserve"><value>Zpět</value></data>
+  <data name="MenuRedo" xml:space="preserve"><value>Znovu</value></data>
+  <data name="MenuCompare" xml:space="preserve"><value>Porovnat A/B</value></data>
+  <data name="MenuView" xml:space="preserve"><value>Zobrazení</value></data>
+  <data name="MenuWindow" xml:space="preserve"><value>Okno</value></data>
+  <data name="MenuMinimize" xml:space="preserve"><value>Minimalizovat</value></data>
+  <data name="MenuZoom" xml:space="preserve"><value>Zvětšit</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>Nápověda</value></data>
+  <data name="MenuGuide" xml:space="preserve"><value>Uživatelská příručka AX Edge Editoru</value></data>
+  <data name="MenuReportProblem" xml:space="preserve"><value>Nahlásit problém</value></data>
+  <data name="AboutVersion" xml:space="preserve"><value>Verze {0}</value></data>
+  <data name="AboutDevBuild" xml:space="preserve"><value>Vývojová verze</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Neoficiální editor pro keytar Roland AX-Edge: programy, efekty, knihovna a zálohy. Není spojen se společností Roland Corporation.</value></data>
+  <data name="AboutGuide" xml:space="preserve"><value>Příručka</value></data>
 </root>

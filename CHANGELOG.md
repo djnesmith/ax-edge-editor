@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.10.1](https://github.com/andras-k/ax-edge-editor/compare/v0.10.0...v0.10.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* macOS app icon missing from the release build ([#41](https://github.com/andras-k/ax-edge-editor/issues/41)) ([18237d9](https://github.com/andras-k/ax-edge-editor/commit/18237d98719027f36428839598ebe44178a146a1))
+
+## [0.10.0](https://github.com/andras-k/ax-edge-editor/compare/v0.9.0...v0.10.0) (2026-12-02)
+
+
+### Features
+
+* native macOS menu bar, About dialog and app icon ([#39](https://github.com/andras-k/ax-edge-editor/issues/39)) ([9354160](https://github.com/andras-k/ax-edge-editor/commit/9354160a6aa62a12affdfab92d92c7882ae21d61))
+
+## [0.9.0](https://github.com/andras-k/ax-edge-editor/compare/v0.8.0...v0.9.0) (2026-12-01)
+
+
+### Features
+
+* A/B – hear the saved version against your edits ([#36](https://github.com/andras-k/ax-edge-editor/issues/36)) ([c580d75](https://github.com/andras-k/ax-edge-editor/commit/c580d753534bc83911151a0424b4f29fa7ef3357))
+* list of unsaved changes, saved value → edit ([#38](https://github.com/andras-k/ax-edge-editor/issues/38)) ([875c548](https://github.com/andras-k/ax-edge-editor/commit/875c54842f4e549c6a0a9601a0b781b53ddcfc52))
+
+## [0.8.0](https://github.com/andras-k/ax-edge-editor/compare/v0.7.1...v0.8.0) (2026-12-01)
+
+
+### Features
+
+* copy settings from another program ([#22](https://github.com/andras-k/ax-edge-editor/issues/22)) ([d3edf7e](https://github.com/andras-k/ax-edge-editor/commit/d3edf7ee095fccfdaa0b0702bf89e539e4c4ceb0))
+* key zones cover the whole keyboard, C-1 to G9 ([#35](https://github.com/andras-k/ax-edge-editor/issues/35)) ([acbb871](https://github.com/andras-k/ax-edge-editor/commit/acbb8712d6a0a95d1c238fa1ee6c3bc79e140da1))
+* keyboard shortcuts ([#20](https://github.com/andras-k/ax-edge-editor/issues/20)) ([db8c9ff](https://github.com/andras-k/ax-edge-editor/commit/db8c9ff7498a3299585a648bea923f97f6aff80f))
+* see what you play on the key and velocity zones ([#21](https://github.com/andras-k/ax-edge-editor/issues/21)) ([4addaf0](https://github.com/andras-k/ax-edge-editor/commit/4addaf030d53beed902c87fe8a32fd49235019b8))
+* undo and redo in the program editor ([#19](https://github.com/andras-k/ax-edge-editor/issues/19)) ([59b2871](https://github.com/andras-k/ax-edge-editor/commit/59b2871adca87c95c9c20f5e53e838930e3d722d))
+
 ## [0.7.1](https://github.com/andras-k/ax-edge-editor/compare/v0.7.0...v0.7.1) (2026-12-01)
 
 

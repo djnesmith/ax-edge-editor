@@ -47,6 +47,14 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         SelectedPart = Parts[0];
 
         Program.Changed += OnProgramChanged;
+        History = new ProgramHistory(Program);
+        History.StateChanged += () =>
+        {
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(CanRedo));
+        };
+        if (session is not null) session.ChannelMessage += OnChannelMessage;
+        CopyFrom = new CopyFromViewModel(number, program, library, () => _session, _statusBar, RefreshAll);
     }
 
     public int Number { get; }
@@ -75,6 +83,7 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         Eq = new EqViewModel(Program, Parts);
         Arpeggio = new ArpeggioViewModel(Program, Parts);
         Vocoder = new VocoderViewModel(Program, Carrier);
+        _fields = null; // names in the new language
         Status = null;
         OnPropertyChanged(string.Empty);
     }
@@ -140,15 +149,25 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
 
     // ---- change tracking ----
 
-    public int ChangeCount => Program.Blocks.Sum(b =>
-    {
-        var orig = _original.Block(b.Def.Name).Data;
-        var n = 0;
-        for (var i = 0; i < orig.Length; i++) if (orig[i] != b.Data[i]) n++;
-        return n;
-    });
+    /// <summary>The edits – the program itself, or the copy put aside while A/B shows the saved version.</summary>
+    private ProgramData Edited => _edits ?? Program;
 
-    public bool IsDirty => ChangeCount > 0;
+    /// <summary>True when any byte differs from the saved version (counted on the edits even while A/B shows the saved one).</summary>
+    public bool IsDirty => Edited.Blocks.Any(b => !b.Data.AsSpan().SequenceEqual(_original.Block(b.Def.Name).Data));
+
+    /// <summary>Changed parameters – the lines of the change list (at least 1 while anything differs).</summary>
+    public int ChangeCount => IsDirty ? Math.Max(1, Changes.Count) : 0;
+
+    private IReadOnlyList<ParameterField>? _fields;
+    private IReadOnlyList<ParameterField> Fields => _fields ??= ProgramFields.Build(_library, _catalog);
+
+    /// <summary>What differs from the saved version, parameter by parameter, read the way the editor shows it.</summary>
+    public IReadOnlyList<ParameterChange> Changes =>
+        ProgramChanges.Compare(_original, Edited, Fields, n => Localization.Format(Strings.ChgOther, n));
+
+    /// <summary>The change list grouped like the tabs (parts, effects, EQ …) for the popup behind the "Unsaved" badge.</summary>
+    public IReadOnlyList<ChangeGroup> ChangeGroups =>
+        Changes.GroupBy(c => c.Section).Select(g => new ChangeGroup(g.Key, g.ToList())).ToList();
     public string DirtyLabel => ChangeCount == 1 ? Strings.DirtyOne
         : Localization.Format(ChangeCount is >= 2 and <= 4 ? Strings.DirtyFew : Strings.DirtyMany, ChangeCount);
 
@@ -165,12 +184,80 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsVerifying { get; set; }
 
-    public bool IsEditable => !IsVerifying;
+    /// <summary>Not while the program is being verified, nor while the saved version is playing (A/B).</summary>
+    public bool IsEditable => !IsVerifying && !IsPlayingSaved;
 
-    partial void OnIsVerifyingChanged(bool value)
+    partial void OnIsVerifyingChanged(bool value) => OnEditableChanged();
+
+    private void OnEditableChanged()
     {
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(CanWrite));
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    // ---- A/B: hear the saved version against the edits ----
+
+    /// <summary>
+    /// A/B comparison while live edit is on: the editor shows and the unit plays the saved version of the program
+    /// instead of the edits, which are put aside until it is switched off. Only the bytes that differ are sent, so
+    /// switching is instant. Editing is paused meanwhile; the undo history is untouched (the bytes come back exactly).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsPlayingSaved { get; set; }
+
+    /// <summary>A/B needs live edit and something to compare (unsaved edits).</summary>
+    public bool CanCompare => _live is not null && IsDirty && !IsVerifying;
+
+    partial void OnIsPlayingSavedChanged(bool value)
+    {
+        if (value && !CanCompare)
+        {
+            IsPlayingSaved = false;
+            return;
+        }
+        if (value)
+        {
+            _edits = Program.Clone();
+            ShowVersion(_original);
+        }
+        else if (_edits is { } edits)
+        {
+            _edits = null;
+            ShowVersion(edits);
+        }
+        Log.Info("LiveEdit", $"{NumberLabel}: playing the {(value ? "saved" : "edited")} version");
+        OnEditableChanged();
+    }
+
+    /// <summary>The edits while A/B shows the saved version; null otherwise.</summary>
+    private ProgramData? _edits;
+
+    /// <summary>
+    /// Puts another version's bytes into the edited program without making them an edit (no undo step): the tabs
+    /// show them and live edit sends just the bytes that differ.
+    /// </summary>
+    private void ShowVersion(ProgramData version)
+    {
+        foreach (var change in LiveEditSender.Differences(Program, version).ToList())
+        {
+            Array.Copy(version.Block(change.Block).Data, change.Offset, Program.Block(change.Block).Data, change.Offset, change.Length);
+            OnProgramChanged(change); // change count, live edit
+        }
+        RefreshAll();
+    }
+
+    [RelayCommand]
+    private void ToggleCompare()
+    {
+        if (IsPlayingSaved || CanCompare) IsPlayingSaved = !IsPlayingSaved;
+    }
+
+    /// <summary>Back to the edits (before saving, reverting or when live edit goes off).</summary>
+    private void StopComparing()
+    {
+        if (IsPlayingSaved) IsPlayingSaved = false;
     }
 
     [ObservableProperty]
@@ -183,6 +270,8 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(ChangeCount));
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(DirtyLabel));
+        OnPropertyChanged(nameof(ChangeGroups));
+        OnPropertyChanged(nameof(CanCompare));
         // the tempo and the parts' arpeggio switches are edited in more than one place
         if (change.Block == "Program Common") OnPropertyChanged(nameof(Tempo));
         if (change.Block is "Program Common" or "Program Arpeggio" || change.Block.StartsWith("Program Zone", StringComparison.Ordinal))
@@ -197,6 +286,8 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
     {
         _live?.Dispose();
         _live = null;
+        StopComparing(); // after the sender is gone: the edits are shown again, the unit keeps playing what it plays
+        OnPropertyChanged(nameof(CanCompare));
         if (!value || !CanWrite) return;
 
         var session = _session!;
@@ -204,6 +295,7 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         var sender = new LiveEditSender(session, Program);
         sender.Failed += ex => Status = Localization.Format(Strings.LiveSendFailed, ex.Message);
         _live = sender;
+        OnPropertyChanged(nameof(CanCompare));
         Log.Info("LiveEdit", $"on for P{number:000}");
         var op = _statusBar.Begin(Localization.Format(Strings.StLiveStarting, NumberLabel));
         var label = NumberLabel;
@@ -225,16 +317,68 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         });
     }
 
+    // ---- what is being played on the unit (read-only) ----
+
+    private readonly HeldNotes _held = new();
+
+    /// <summary>Notes held on the unit right now: note → velocity. The zone controls mark which parts sound.</summary>
+    public IReadOnlyDictionary<int, int> PlayedNotes => _held.Notes;
+
+    [ObservableProperty]
+    public partial int PlayedVersion { get; set; }
+
+    private void OnChannelMessage(MidiChannelMessage message) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (_held.Apply(message)) PlayedVersion++;
+        });
+
     /// <summary>Stops live edit (when another program is opened).</summary>
     public void Close()
     {
+        if (_session is not null) _session.ChannelMessage -= OnChannelMessage;
         _live?.Dispose();
         _live = null;
+        StopComparing(); // the program holds the edits again, nothing is sent
+    }
+
+    /// <summary>The "Copy from another program" panel.</summary>
+    public CopyFromViewModel CopyFrom { get; }
+
+    [ObservableProperty]
+    public partial bool IsCopyOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleCopy() => IsCopyOpen = !IsCopyOpen;
+
+    /// <summary>Undo / redo of edits (each step one action; a slider drag is one step).</summary>
+    public ProgramHistory History { get; }
+    public bool CanUndo => History.CanUndo && IsEditable;
+    public bool CanRedo => History.CanRedo && IsEditable;
+
+    [RelayCommand]
+    private void Undo()
+    {
+        if (IsEditable) ApplyHistory(History.Undo());
+    }
+
+    [RelayCommand]
+    private void Redo()
+    {
+        if (IsEditable) ApplyHistory(History.Redo());
+    }
+
+    private void ApplyHistory(IReadOnlyList<ByteChange> changes)
+    {
+        if (changes.Count == 0) return;
+        foreach (var change in changes) OnProgramChanged(change); // change count, live edit
+        RefreshAll();
     }
 
     [RelayCommand]
     private void Revert()
     {
+        StopComparing();
         foreach (var block in Program.Blocks)
         {
             var orig = _original.Block(block.Def.Name).Data;
@@ -242,6 +386,14 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
             orig.CopyTo(block.Data, 0);
             OnProgramChanged(new ByteChange(block.Def.Name, 0, block.Def.Length));
         }
+        History.Reset();
+        RefreshAll();
+        Status = Strings.Reverted;
+    }
+
+    /// <summary>Re-reads every tab after the bytes changed underneath (revert, undo, redo).</summary>
+    private void RefreshAll()
+    {
         foreach (var p in Parts) p.Refresh();
         Controllers.Refresh();
         Effects.Refresh();
@@ -250,7 +402,6 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         Carrier.Refresh();
         Vocoder.Refresh();
         OnPropertyChanged(string.Empty);
-        Status = Strings.Reverted;
     }
 
     /// <summary>Raised after a successful save so the library and sidebar can refresh.</summary>
@@ -264,6 +415,7 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
             Status = Strings.WritesDisabled;
             return;
         }
+        StopComparing();
         var snapshot = Program.Clone();
         var session = _session!;
         var number = Number;
@@ -317,3 +469,6 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         return groups;
     }
 }
+
+/// <summary>One section of the change list (a part, an effect, the arpeggio …) with its changed parameters.</summary>
+public sealed record ChangeGroup(string Section, IReadOnlyList<ParameterChange> Rows);

@@ -166,6 +166,40 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         }
     }
 
+    // Ctrl+Z / Ctrl+Y act on the program editor only while it is on screen
+    [RelayCommand]
+    private void Undo()
+    {
+        if (IsProgramPage) Editor?.UndoCommand.Execute(null);
+    }
+
+    [RelayCommand]
+    private void Redo()
+    {
+        if (IsProgramPage) Editor?.RedoCommand.Execute(null);
+    }
+    // ---------------- keyboard shortcuts (see MainWindow.KeyBindings) ----------------
+
+    /// <summary>Ctrl+S: save the open program, or start writing the system settings on the System screen.</summary>
+    [RelayCommand]
+    private async Task SaveShortcut()
+    {
+        if (IsSystemPage && _systemPage is { IsDirty: true } system) system.SaveCommand.Execute(null);
+        else if (IsProgramPage && Editor is { IsDirty: true, IsVerifying: false } editor) await editor.SaveCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>Ctrl+B: A/B – switch between hearing the saved version and the edits (live edit, program screen).</summary>
+    [RelayCommand]
+    private void CompareShortcut()
+    {
+        if (IsProgramPage) Editor?.ToggleCompareCommand.Execute(null);
+    }
+
+    /// <summary>PgUp / PgDn: previous / next program (on the program screen).</summary>
+    [RelayCommand]
+    private Task StepProgram(string direction) => !IsProgramPage || Editor is null ? Task.CompletedTask
+        : direction == "next" ? NextProgramCommand.ExecuteAsync(null) : PreviousProgramCommand.ExecuteAsync(null);
+
     // ---------------- connection ----------------
 
     private readonly AppSettings _settings = AppSettings.Load();
