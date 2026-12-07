@@ -22,6 +22,10 @@ No code changes so far; what differs is how we build and sign it.
   `AVALONIA_TELEMETRY_OPTOUT=1` (Avalonia.BuildServices honors it only when no Avalonia
   license on the machine requires telemetry).
 
+- `CLAUDE.md` opens with a "This fork" section that replaces upstream's git workflow
+  rules (pull requests, owner review, release-please, Wiki) for this fork. Keep it at the
+  top through upstream merges.
+
 ## Rebuild
 
 ```sh

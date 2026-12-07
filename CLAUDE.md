@@ -1,5 +1,18 @@
 # AX Edge Editor – working notes
 
+## This fork (djnesmith/ax-edge-editor): read first
+
+This checkout is a personal fork of andras-k/ax-edge-editor. Where this section and the
+text below disagree, this section wins. The rest of the file is upstream's and is kept
+unchanged so upstream merges stay clean.
+
+- Work lands on the `djnesmith` branch and is pushed straight to `origin` (the fork) after
+  a check of the diff for secrets and personal details. No pull request, no owner review.
+- Never push to `upstream`. Bring upstream in with a merge of `upstream/master`, never a rebase.
+- No release-please releases, tags or GitHub releases from the fork.
+- No Wiki pushes. The Wiki belongs to upstream.
+- Fork differences and the checks to run after each upstream merge are in `FORK-FEATURES.md`.
+
 ## Git workflow (agreed with the owner, 2026-11-30)
 
 - Never commit straight to `master`. Every feature or fix gets its own branch from an up-to-date `master`:
