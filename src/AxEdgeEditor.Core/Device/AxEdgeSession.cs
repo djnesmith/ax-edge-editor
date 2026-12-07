@@ -74,7 +74,7 @@ public sealed class AxEdgeSession : IDisposable
         return new SystemData(blocks);
     }
 
-    /// <summary>All 25 blocks, pipelined (~1.0 s over Bluetooth instead of ~2.4 s one by one).</summary>
+    /// <summary>All 26 blocks, pipelined (~1.0 s over Bluetooth instead of ~2.4 s one by one).</summary>
     private ProgramData ReadProgramAt(RolandAddress baseAddress, Action<int, int>? progress) =>
         new(ReadLayout(baseAddress, AxEdgeLayout.Program, progress));
 
@@ -88,18 +88,24 @@ public sealed class AxEdgeSession : IDisposable
     private readonly Dictionary<int, ToneData> _toneCache = [];
 
     /// <summary>
-    /// All blocks of User Tone <paramref name="number"/>. The editor never writes tones, so a tone read once in this
-    /// session is served from memory afterwards (tones are 33 blocks – about 3 s each over Bluetooth).
+    /// All blocks of User Tone <paramref name="number"/>. Tones only change through this session
+    /// (<see cref="SaveToneVerified"/> updates the cache), so a tone read once is served from memory afterwards
+    /// (tones are 33 blocks – about 3 s each over Bluetooth). Returns a copy the caller may edit.
     /// </summary>
-    public ToneData ReadTone(int number, Action<int, int>? progress = null)
+    /// <param name="fromUnit">Skip the cache (e.g. for the safety copy before a tone is overwritten).</param>
+    public ToneData ReadTone(int number, Action<int, int>? progress = null, bool fromUnit = false)
     {
         lock (_toneCache)
-            if (_toneCache.TryGetValue(number, out var cached)) return cached;
+            if (!fromUnit && _toneCache.TryGetValue(number, out var cached)) return cached.Clone();
         var blocks = ReadLayout(AxEdgeMap.UserTone(number), AxEdgeLayout.Tone, progress);
         var tone = new ToneData(blocks);
         lock (_toneCache) _toneCache[number] = tone;
-        return tone;
+        return tone.Clone();
     }
+
+    /// <summary>The tone part <paramref name="part"/> (1–5) of the Temporary Program currently plays, with any unsaved edits.</summary>
+    public ToneData ReadTemporaryTone(int part, Action<int, int>? progress = null) =>
+        new(ReadLayout(AxEdgeMap.TemporaryTone(part), AxEdgeLayout.Tone, progress));
 
     /// <summary>How many requests are sent at once by <see cref="ReadPipelined"/> (no losses seen with 64 on the unit).</summary>
     public int PipelineWindow { get; set; } = 32;
@@ -168,6 +174,142 @@ public sealed class AxEdgeSession : IDisposable
             Programs = programs, Tones = tones, Source = Name,
             Firmware = id is null ? null : Convert.ToHexString(id.SoftwareRevision),
         };
+    }
+
+    /// <summary>Names of the installed expansions ("EXZ009:SymphStr|EXZ013:GrandPno"), to tell whether a cached
+    /// <see cref="WaveList"/> is still current. Works in read-only mode (list queries change nothing).</summary>
+    public string ReadExpansionSignature() => string.Join("|", ReadExpansions().Select(e => $"{e.Id}:{e.ShortName}"));
+
+    private List<(int Slot, string Id, string ShortName, string LongName)> ReadExpansions()
+    {
+        lock (_gate)
+        {
+            var count = _reader.Query(ListQueries.SlotCount(), ListQueries.SlotCountReply, (_, _) => true)
+                .Select(ListQueries.ParseSlotCount).FirstOrDefault();
+            if (count == 0) return [];
+            return _reader.Query(ListQueries.SlotNames(count), ListQueries.SlotNameReply,
+                    (d, all) => ListQueries.IsEndRecord(d) || all.Count >= count)
+                .Select(ListQueries.ParseSlot).OfType<(int, string, string, string)>().ToList();
+        }
+    }
+
+    /// <summary>
+    /// Every PCM wave the unit has – INT-A, INT-B, INT-C and the installed expansions – with names, the way Roland's
+    /// own editor app asks for them. About 2000 names; over Bluetooth this takes a little while.
+    /// </summary>
+    /// <param name="progress">(waves read, waves total).</param>
+    public WaveList ReadWaveList(Action<int, int>? progress = null, CancellationToken ct = default)
+    {
+        var expansions = ReadExpansions();
+        var sources = new List<(bool Expansion, int Slot, string Label, string Description, int FallbackType, int FallbackId)>
+        {
+            (false, 0, "INT-A", "", WaveBank.Internal, 10),
+            (false, 1, "INT-B", "", WaveBank.Internal, 8),
+            (false, 2, "INT-C", "", WaveBank.Internal, 11),
+        };
+        foreach (var e in expansions)
+            sources.Add((true, e.Slot, $"{e.Id}", $"{e.ShortName} – {e.LongName}".Trim(' ', '–'), WaveBank.Expansion,
+                int.TryParse(e.Id.AsSpan(3), out var n) ? 1000 + n : 1000));
+
+        // the unit answers a name request for the bank it was last asked to count, so count right before the names
+        // (and once up front, for the progress total)
+        int Count((bool Expansion, int Slot, string, string, int, int) source)
+        {
+            lock (_gate)
+                return _reader.Query(ListQueries.WaveCount(source.Expansion, source.Slot), ListQueries.WaveCountReply, (_, _) => true)
+                    .Select(ListQueries.ParseWaveCount).FirstOrDefault();
+        }
+        var counts = sources.Select(s => { ct.ThrowIfCancellationRequested(); return Count(s); }).ToList();
+
+        var total = counts.Sum();
+        var done = 0;
+        var banks = new List<WaveBank>();
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var source = sources[i];
+            var count = counts[i];
+            if (count == 0) continue;
+            var waves = new Dictionary<int, (int GroupId, string Name)>();
+            // over Bluetooth a record can get lost now and then: ask again for the bank and fill the gaps
+            for (var attempt = 0; attempt < 3 && waves.Count < count; attempt++)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (attempt > 0 || i > 0) Count(source);
+                var before = waves.Count;
+                List<byte[]> records;
+                lock (_gate)
+                    records = _reader.Query(ListQueries.WaveNames(source.Expansion, source.Slot, count), ListQueries.WaveNameReply,
+                        (d, all) =>
+                        {
+                            if (attempt == 0) progress?.Invoke(done + all.Count, total);
+                            return ListQueries.IsEndRecord(d) || all.Count >= count;
+                        });
+                foreach (var w in records.Select(ListQueries.ParseWave).OfType<(int Group, int Slot, int GroupId, int Index, string Name)>())
+                    waves.TryAdd(w.Index + 1, (w.GroupId, w.Name));
+                if (waves.Count < count)
+                    Diagnostics.Log.Warn("Session", $"wave list {source.Label}: {waves.Count} of {count} names (attempt {attempt + 1}, +{waves.Count - before})");
+            }
+            var groupId = waves.Count > 0 ? waves.Values.First().GroupId : source.FallbackId;
+            banks.Add(new WaveBank(source.FallbackType, groupId, source.Label, source.Description,
+                waves.OrderBy(w => w.Key).Select(w => new WaveEntry(w.Key, w.Value.Name)).ToList()));
+            done += count;
+            progress?.Invoke(done, total);
+        }
+        return new WaveList(banks, string.Join("|", expansions.Select(e => $"{e.Id}:{e.ShortName}")));
+    }
+
+    /// <summary>
+    /// The tones of every installed expansion (EXZ), with the Bank Select/Program Change a part uses to play them, the
+    /// way Roland's own editor app lists them. A list query: works in read-only mode and changes nothing.
+    /// </summary>
+    /// <param name="progress">(tones read, tones total).</param>
+    public ExpansionToneList ReadExpansionTones(Action<int, int>? progress = null, CancellationToken ct = default)
+    {
+        var expansions = ReadExpansions();
+
+        // like the wave list: the unit answers a name request for the bank it was last asked to count
+        int Count(int slot)
+        {
+            lock (_gate)
+                return _reader.Query(ListQueries.ToneCount(ListQueries.ExpansionTones, slot), ListQueries.ToneCountReply, (_, _) => true)
+                    .Select(ListQueries.ParseToneCount).FirstOrDefault();
+        }
+        var counts = expansions.Select(e => { ct.ThrowIfCancellationRequested(); return Count(e.Slot); }).ToList();
+
+        var total = counts.Sum();
+        var done = 0;
+        var banks = new List<ExpansionToneBank>();
+        for (var i = 0; i < expansions.Count; i++)
+        {
+            var e = expansions[i];
+            var count = counts[i];
+            var tones = new Dictionary<ToneRef, (string Name, int? Category)>();
+            for (var attempt = 0; attempt < 3 && tones.Count < count; attempt++)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (attempt > 0 || i > 0) Count(e.Slot);
+                List<byte[]> records;
+                lock (_gate)
+                    records = _reader.Query(ListQueries.ToneNames(ListQueries.ExpansionTones, e.Slot, count), ListQueries.ToneNameReply,
+                        (d, all) =>
+                        {
+                            if (attempt == 0) progress?.Invoke(done + all.Count, total);
+                            return ListQueries.IsEndRecord(d) || all.Count >= count;
+                        });
+                if (attempt == 0 && records.FirstOrDefault() is { } first)
+                    Diagnostics.Log.Info("Session", $"expansion tone list {e.Id}: {count} tones, first record {Convert.ToHexString(first)}");
+                foreach (var t in records.Select(ListQueries.ParseTone).OfType<(int Group, int Slot, int? Category, ToneRef Tone, string Name)>())
+                    tones.TryAdd(t.Tone, (t.Name, t.Category));
+                if (tones.Count < count)
+                    Diagnostics.Log.Warn("Session", $"expansion tone list {e.Id}: {tones.Count} of {count} names (attempt {attempt + 1})");
+            }
+            var list = tones.OrderBy(t => t.Key.Msb).ThenBy(t => t.Key.Lsb).ThenBy(t => t.Key.Pc)
+                .Select((t, n) => new ExpansionTone(n + 1, t.Key, t.Value.Name, t.Value.Category ?? -1)).ToList();
+            banks.Add(new ExpansionToneBank(e.Id, e.ShortName, e.LongName, list));
+            done += count;
+            progress?.Invoke(done, total);
+        }
+        return new ExpansionToneList(banks, string.Join("|", expansions.Select(e => $"{e.Id}:{e.ShortName}")));
     }
 
     public const int PresetToneCount = 1296;
@@ -239,6 +381,36 @@ public sealed class AxEdgeSession : IDisposable
         Write(address, data);
     }
 
+    /// <summary>Live edit of a tone: sends the changed bytes to the Temporary Tone of <paramref name="part"/> (audible, not stored).</summary>
+    public void WriteTemporaryTone(int part, ToneData tone, ByteChange change)
+    {
+        var (address, data) = tone.Slice(AxEdgeMap.TemporaryTone(part), change);
+        Write(address, data);
+    }
+
+    /// <summary>
+    /// Stores a tone into User Tone <paramref name="number"/> and reads it back; throws <see cref="IOException"/> when a
+    /// block differs. The caller is responsible for backing up the slot first.
+    /// </summary>
+    /// <param name="progress">(done, total) over writing and reading back all blocks.</param>
+    public void SaveToneVerified(int number, ToneData tone, Action<int, int>? progress = null)
+    {
+        var count = AxEdgeLayout.Tone.Count;
+        var written = 0;
+        foreach (var (address, data) in tone.ToMessages(AxEdgeMap.UserTone(number)))
+        {
+            Write(address, data);
+            progress?.Invoke(++written, count * 2);
+        }
+        var check = ReadTone(number, (done, _) => progress?.Invoke(count + done, count * 2), fromUnit: true);
+        foreach (var block in tone.Blocks)
+            if (!block.Data.AsSpan().SequenceEqual(check.Block(block.Def.Name).Data))
+            {
+                lock (_toneCache) _toneCache.Remove(number);
+                throw new IOException($"T{number:000}: verification after writing failed in block {block.Def.Name}");
+            }
+    }
+
     /// <summary>Writes only the 16-byte name of User Program <paramref name="number"/> (Program Common 00 00–00 0F).</summary>
     public void RenameProgram(int number, string name)
     {
@@ -258,17 +430,24 @@ public sealed class AxEdgeSession : IDisposable
     /// <param name="progress">(done, total) over writing and reading back all blocks.</param>
     public void SaveProgramVerified(int number, ProgramData program, Action<int, int>? progress = null)
     {
-        var count = program.Blocks.Count();
+        var messages = program.ToMessages(AxEdgeMap.UserProgram(number)).ToList();
+        var count = messages.Count;
+        var total = count + program.Blocks.Count;
         var written = 0;
-        foreach (var (address, data) in program.ToMessages(AxEdgeMap.UserProgram(number)))
+        foreach (var (address, data) in messages)
         {
             Write(address, data);
-            progress?.Invoke(++written, count * 2);
+            progress?.Invoke(++written, total);
         }
-        var check = ReadProgram(number, (done, _) => progress?.Invoke(count + done, count * 2));
-        foreach (var block in program.Blocks)
-            if (!block.Data.AsSpan().SequenceEqual(check.Block(block.Def.Name).Data))
+        var check = ReadProgram(number, (done, _) => progress?.Invoke(count + done, total));
+        foreach (var block in program.Blocks.ToList())
+        {
+            var unit = check.Block(block.Def.Name).Data;
+            if (program.IsStandIn(block.Def.Name))
+                program.AdoptFromUnit(block.Def.Name, unit); // not written: the slot kept its own
+            else if (!block.Data.AsSpan().SequenceEqual(unit))
                 throw new IOException($"P{number:000}: verification after writing failed in block {block.Def.Name}");
+        }
     }
 
     /// <summary>
@@ -308,7 +487,7 @@ public sealed class AxEdgeSession : IDisposable
         }
     }
 
-    /// <summary>Stores a whole program into User Program <paramref name="number"/> (every block).</summary>
+    /// <summary>Stores a whole program into User Program <paramref name="number"/> (every block but stand-ins, see <see cref="ProgramData.LaterBlocks"/>).</summary>
     public void SaveProgram(int number, ProgramData program)
     {
         foreach (var (address, data) in program.ToMessages(AxEdgeMap.UserProgram(number)))

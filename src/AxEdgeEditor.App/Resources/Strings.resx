@@ -36,9 +36,22 @@
   <data name="VelocityHint" xml:space="preserve"><value>Layering by velocity, 1–127</value></data>
   <data name="SectionNotReady" xml:space="preserve"><value>This section isn't finished yet. Its data is read and saved in full, there's just no editor for it yet.</value></data>
   <data name="CaptionTone" xml:space="preserve"><value>TONE</value></data>
-  <data name="ToneGroupAll" xml:space="preserve"><value>All tones ({0})</value></data>
-  <data name="ToneGroupUser" xml:space="preserve"><value>User tones ({0})</value></data>
-  <data name="ToneGroupTip" xml:space="preserve"><value>Which tones to list: your user tones or one category of the built-in presets</value></data>
+  <data name="TbTitle" xml:space="preserve"><value>Tone for {0}</value></data>
+  <data name="TbButtonTip" xml:space="preserve"><value>Choose the tone: user or preset tones, by category, with search</value></data>
+  <data name="TbLibraries" xml:space="preserve"><value>TONE LIBRARIES</value></data>
+  <data name="TbCategories" xml:space="preserve"><value>CATEGORIES</value></data>
+  <data name="TbUserTones" xml:space="preserve"><value>User tones</value></data>
+  <data name="TbPresetTones" xml:space="preserve"><value>Preset tones</value></data>
+  <data name="TbExpansionRange" xml:space="preserve"><value>{0} · expansion</value></data>
+  <data name="StReadingExpansionTones" xml:space="preserve"><value>Reading the expansion tones from the AX-Edge…</value></data>
+  <data name="StExpansionTonesRead" xml:space="preserve"><value>Expansion tones read: {0} tones in {1} expansion(s) ({2})</value></data>
+  <data name="StExpansionTonesFailed" xml:space="preserve"><value>Reading the expansion tones failed: {0}</value></data>
+  <data name="TbAll" xml:space="preserve"><value>All</value></data>
+  <data name="TbSearch" xml:space="preserve"><value>Search name, number or category…</value></data>
+  <data name="TbHint" xml:space="preserve"><value>Double-click a tone to use it</value></data>
+  <data name="TbUse" xml:space="preserve"><value>Use tone</value></data>
+  <data name="TbNoMatch" xml:space="preserve"><value>No tone matches.</value></data>
+  <data name="TbNoPresets" xml:space="preserve"><value>The preset tone names are missing (preset-tones.json was not found). A preset the part already has stays – its number is shown on the tone button.</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="OpenProgramOverwritten" xml:space="preserve"><value>{0} was overwritten on the unit, but it has unsaved edits here. Saving them would overwrite it again.</value></data>
   <data name="BkSafetyTitle" xml:space="preserve"><value>Safety copies of slots</value></data>
@@ -59,7 +72,6 @@
   <data name="BkOpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="BkRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="BkNone" xml:space="preserve"><value>No backups yet. Create one with the button above.</value></data>
-  <data name="BkProgramsInBackup" xml:space="preserve"><value>Programs in the backup</value></data>
   <data name="BkSearch" xml:space="preserve"><value>Search…</value></data>
   <data name="BkTargetSlot" xml:space="preserve"><value>Restore into slot</value></data>
   <data name="BkWrite" xml:space="preserve"><value>Write</value></data>
@@ -92,6 +104,8 @@
   <data name="StBackup" xml:space="preserve"><value>Backing up the unit</value></data>
   <data name="StArranging" xml:space="preserve"><value>Writing the new program order</value></data>
   <data name="StHistory" xml:space="preserve"><value>History</value></data>
+  <data name="StReportProblem" xml:space="preserve"><value>Report a problem</value></data>
+  <data name="StReportProblemTip" xml:space="preserve"><value>Opens a new issue on GitHub with the editor version, your system and the unit's firmware filled in. You need a GitHub account.</value></data>
   <data name="LbLibraryMeta" xml:space="preserve"><value>{0} programs · edited {1}</value></data>
   <data name="LbNewName" xml:space="preserve"><value>New library {0}</value></data>
   <data name="LbImport" xml:space="preserve"><value>Importing a library</value></data>
@@ -211,6 +225,7 @@
   <data name="EffSensTip" xml:space="preserve"><value>Sensitivity −63…+63</value></data>
   <data name="EffAssignTip" xml:space="preserve"><value>Target parameter (depends on the effect type)</value></data>
   <data name="EffPartMfx" xml:space="preserve"><value>Part {0} MFX</value></data>
+  <data name="EffCarrierMfx" xml:space="preserve"><value>Carrier MFX</value></data>
   <data name="EffIfxTitle" xml:space="preserve"><value>IFX (shared insert)</value></data>
   <data name="EffOffSuffix" xml:space="preserve"><value>{0} (off)</value></data>
   <data name="EffControlN" xml:space="preserve"><value>Control {0}</value></data>
@@ -458,4 +473,88 @@
   <data name="AboutDevBuild" xml:space="preserve"><value>Development build</value></data>
   <data name="AboutDescription" xml:space="preserve"><value>An unofficial editor for the Roland AX-Edge keytar: programs, effects, the library and backups. Not affiliated with Roland Corporation.</value></data>
   <data name="AboutGuide" xml:space="preserve"><value>User Guide</value></data>
+  <data name="TeTitle" xml:space="preserve"><value>Tone editor</value></data>
+  <data name="TeSectionAxEdge" xml:space="preserve"><value>AX-EDGE ONLY</value></data>
+  <data name="TePartialN" xml:space="preserve"><value>PARTIAL {0}</value></data>
+  <data name="TeAudition" xml:space="preserve"><value>Play on the AX-Edge</value></data>
+  <data name="TeAuditionTip" xml:space="preserve"><value>Hear your edits on the unit right away: part 1 of the current program plays this tone. Nothing is stored until you save; switching this off (or closing the window) puts part 1 back.</value></data>
+  <data name="TeAuditionOn" xml:space="preserve"><value>Part 1 of the current program now plays this tone with your edits.</value></data>
+  <data name="TeNameTip" xml:space="preserve"><value>Tone name (16 characters)</value></data>
+  <data name="TeUnsaved" xml:space="preserve"><value>{0} {1} has unsaved changes. Save them to the unit first?</value></data>
+  <data name="TeEditTone" xml:space="preserve"><value>Edit tone</value></data>
+  <data name="TeEditToneTip" xml:space="preserve"><value>Open the tone editor for this user tone</value></data>
+  <data name="TeNeedsUnit" xml:space="preserve"><value>Connect to the AX-Edge (or open the virtual unit) to edit tones.</value></data>
+  <data name="StLoadingTone" xml:space="preserve"><value>Loading tone {0}</value></data>
+  <data name="WbTitleL" xml:space="preserve"><value>Wave L – partial {0}</value></data>
+  <data name="WbTitleR" xml:space="preserve"><value>Wave R – partial {0}</value></data>
+  <data name="WbButtonTip" xml:space="preserve"><value>Choose the wave: banks of the AX-Edge, by category, with search</value></data>
+  <data name="WbBanks" xml:space="preserve"><value>WAVE BANKS</value></data>
+  <data name="WbCategoriesTip" xml:space="preserve"><value>The AX-Edge sends only names; the categories are guessed from them</value></data>
+  <data name="WbInternal" xml:space="preserve"><value>Internal</value></data>
+  <data name="WbSearch" xml:space="preserve"><value>Search wave name or number…</value></data>
+  <data name="WbHint" xml:space="preserve"><value>Double-click a wave to use it</value></data>
+  <data name="WbUse" xml:space="preserve"><value>Use wave</value></data>
+  <data name="WbNow" xml:space="preserve"><value>Now: {0}</value></data>
+  <data name="WbReload" xml:space="preserve"><value>Read again from the AX-Edge</value></data>
+  <data name="WbReloadTip" xml:space="preserve"><value>Reads the wave names from the AX-Edge again (after installing an expansion)</value></data>
+  <data name="WbReading" xml:space="preserve"><value>Reading wave names from the AX-Edge…</value></data>
+  <data name="WbReadingProgress" xml:space="preserve"><value>Reading wave names from the AX-Edge… {0}/{1}</value></data>
+  <data name="WbReadFailed" xml:space="preserve"><value>Reading the wave names failed: {0}</value></data>
+  <data name="WbNeedsUnit" xml:space="preserve"><value>The wave names come from the AX-Edge. Connect it once and the editor will remember them.</value></data>
+  <data name="WbNoList" xml:space="preserve"><value>No wave names yet – use "Read again from the AX-Edge".</value></data>
+  <data name="WbNoMatch" xml:space="preserve"><value>No wave matches.</value></data>
+  <data name="StLoadingWaves" xml:space="preserve"><value>Reading wave names</value></data>
+  <data name="TeVisual" xml:space="preserve"><value>Visual</value></data>
+  <data name="TeDetail" xml:space="preserve"><value>Detail</value></data>
+  <data name="TeVisualTip" xml:space="preserve"><value>Graphs of one partial: drag the envelope points (like Zenology's VISUAL EDIT)</value></data>
+  <data name="TeDetailTip" xml:space="preserve"><value>Every parameter of all four partials, section by section (like Zenology's PRO EDIT)</value></data>
+  <data name="TeVisualHint" xml:space="preserve"><value>Drag a point: sideways = time, up/down = level</value></data>
+  <data name="TeStructureTab" xml:space="preserve"><value>STRUCTURE</value></data>
+  <data name="TeStructureTip" xml:space="preserve"><value>How the partials are paired, their key and velocity ranges</value></data>
+  <data name="TeStructureHint" xml:space="preserve"><value>Click a partial to edit it, drag the edges of a range, a level or a send</value></data>
+  <data name="TeRoutingDry" xml:space="preserve"><value>own CHO/REV sends</value></data>
+  <data name="TeImportZenology" xml:space="preserve"><value>Import from ZENOLOGY…</value></data>
+  <data name="TeImportZenologyTip" xml:space="preserve"><value>Load a tone from a ZENOLOGY bank (.bin) or tone export (.svz) into this tone. Nothing is written to the AX-Edge until you click Save.</value></data>
+  <data name="ZpFileType" xml:space="preserve"><value>ZENOLOGY bank or tone export</value></data>
+  <data name="ZpTitle" xml:space="preserve"><value>ZENOLOGY tones – {0}</value></data>
+  <data name="ZpHint" xml:space="preserve"><value>The chosen tone replaces the edited {0}; Save stores it, Revert undoes it</value></data>
+  <data name="ZpUse" xml:space="preserve"><value>Use tone</value></data>
+  <data name="ZpSearch" xml:space="preserve"><value>Search name or category</value></data>
+  <data name="ZpUnreadable" xml:space="preserve"><value>cannot be read</value></data>
+  <data name="ZpCannotUse" xml:space="preserve"><value>This tone cannot be used: {0}</value></data>
+  <data name="ZpReadFailed" xml:space="preserve"><value>Cannot read the ZENOLOGY file: {0}</value></data>
+  <data name="ZpNoTones" xml:space="preserve"><value>{0} contains no tones (empty bank slots are skipped).</value></data>
+  <data name="ZpImported" xml:space="preserve"><value>Imported “{0}” from {1} – click Save to store it in {2}.</value></data>
+  <data name="TeEditPartToneTip" xml:space="preserve"><value>Open this user tone in the tone editor. Saving it changes every program that uses it.</value></data>
+  <data name="TePresetNotEditable" xml:space="preserve"><value>Preset and expansion tones can’t be edited. To change the sound, choose a user tone (e.g. one imported from ZENOLOGY).</value></data>
+  <data name="BkTabPrograms" xml:space="preserve"><value>Programs ({0})</value></data>
+  <data name="BkTabTones" xml:space="preserve"><value>Tones ({0})</value></data>
+  <data name="BkConfirmRestoreTone" xml:space="preserve"><value>{0} {1} from the backup will overwrite user tone {2} ({3}) on the unit. Every program that uses {2} will sound different. The tone is backed up first.</value></data>
+  <data name="BkToneMissing" xml:space="preserve"><value>The backup has no file for {0}.</value></data>
+  <data name="TeUndone" xml:space="preserve"><value>Undone.</value></data>
+  <data name="TeRedone" xml:space="preserve"><value>Redone.</value></data>
+  <data name="TePartialCopyTitle" xml:space="preserve"><value>Partial</value></data>
+  <data name="TePartialTo" xml:space="preserve"><value>to / with</value></data>
+  <data name="TePartialCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="TePartialCopyTip" xml:space="preserve"><value>Every setting of the first partial replaces the second one (its on/off switch stays). Undo takes it back.</value></data>
+  <data name="TePartialSwap" xml:space="preserve"><value>Swap</value></data>
+  <data name="TePartialSwapTip" xml:space="preserve"><value>The two partials change places, their switches too. Undo takes it back.</value></data>
+  <data name="TePartialCopied" xml:space="preserve"><value>Partial {0} copied to partial {1}.</value></data>
+  <data name="TePartialsSwapped" xml:space="preserve"><value>Partials {0} and {1} swapped.</value></data>
+  <data name="TeTools" xml:space="preserve"><value>Tools…</value></data>
+  <data name="TeToolsTip" xml:space="preserve"><value>Import a tone from ZENOLOGY, copy or swap partials</value></data>
+  <data name="TePartialsCaption" xml:space="preserve"><value>COPY / SWAP PARTIALS</value></data>
+  <data name="TeInitCaption" xml:space="preserve"><value>INITIALIZE</value></data>
+  <data name="TeInitPartial" xml:space="preserve"><value>Init partial</value></data>
+  <data name="TeInitPartialTip" xml:space="preserve"><value>Puts the partial back to the initial values (ZENOLOGY's INITIAL TONE). Its switch stays as it is. Undo takes it back.</value></data>
+  <data name="TeInitTone" xml:space="preserve"><value>Init whole tone</value></data>
+  <data name="TeInitToneTip" xml:space="preserve"><value>Starts the tone from scratch: ZENOLOGY's initial tone, named INIT TONE, partial 1 on. Nothing is stored until you save; Undo takes it back.</value></data>
+  <data name="TePartialInitialized" xml:space="preserve"><value>Partial {0} initialized.</value></data>
+  <data name="TeToneInitialized" xml:space="preserve"><value>Tone initialized (INIT TONE). Undo takes it back.</value></data>
+  <data name="TeSaveCopyCaption" xml:space="preserve"><value>SAVE A COPY INTO SLOT</value></data>
+  <data name="TeSaveCopyTo" xml:space="preserve"><value>Save copy to {0}…</value></data>
+  <data name="TeSaveCopyTip" xml:space="preserve"><value>Writes the tone as it is now into another user tone slot (backed up first). This window stays on its own tone, and its edits stay unsaved.</value></data>
+  <data name="TeSaveCopyConfirm" xml:space="preserve"><value>“{0}” will overwrite user tone {1} ({2}) on the unit. Every program that uses {1} will sound different. The slot is backed up first.</value></data>
+  <data name="TeCopySaved" xml:space="preserve"><value>Copy saved to {0}.</value></data>
+  <data name="TeCopySavedWithBackup" xml:space="preserve"><value>Copy saved to {0} and verified. Its previous tone is in {1}</value></data>
 </root>

@@ -35,14 +35,12 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
         _session = session;
         _catalog = catalog ?? EffectCatalog.Empty;
 
-        var toneOptions = BuildToneOptions(library, program);
-        var toneGroups = BuildToneGroups(library, toneOptions);
-        Parts = new ObservableCollection<PartViewModel>(program.Parts.Select(p => new PartViewModel(p, library, toneOptions, toneGroups)));
+        Parts = new ObservableCollection<PartViewModel>(program.Parts.Select(p => new PartViewModel(p, library, OpenToneEditor)));
+        Carrier = new PartViewModel(program.Carrier, library, OpenToneEditor);
         Controllers = new ControllersViewModel(program, Parts);
-        Effects = new EffectsViewModel(program, Parts, _catalog);
+        Effects = new EffectsViewModel(program, Parts, _catalog, Carrier);
         Eq = new EqViewModel(program, Parts);
         Arpeggio = new ArpeggioViewModel(program, Parts);
-        Carrier = new PartViewModel(program.Carrier, library, toneOptions, toneGroups);
         Vocoder = new VocoderViewModel(program, Carrier);
         SelectedPart = Parts[0];
 
@@ -59,6 +57,18 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
 
     public int Number { get; }
     public ProgramData Program { get; }
+
+    /// <summary>Opens the tone editor for a user tone (set by the main window's view-model).</summary>
+    public System.Action<int>? EditTone { get; set; }
+
+    private void OpenToneEditor(int number) => EditTone?.Invoke(number);
+
+    /// <summary>After a tone was saved elsewhere: the parts show its new name.</summary>
+    public void RefreshToneNames()
+    {
+        foreach (var part in Parts) part.Refresh();
+        Carrier.Refresh();
+    }
     public ObservableCollection<PartViewModel> Parts { get; }
     public ControllersViewModel Controllers { get; private set; }
     public EffectsViewModel Effects { get; private set; }
@@ -76,7 +86,7 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
     {
         var selectedEffect = Effects.Selected;
         Controllers = new ControllersViewModel(Program, Parts);
-        var effects = new EffectsViewModel(Program, Parts, _catalog);
+        var effects = new EffectsViewModel(Program, Parts, _catalog, Carrier);
         var index = Effects.All.IndexOf(selectedEffect);
         if (index >= 0) effects.Selected = effects.All[index];
         Effects = effects;
@@ -437,36 +447,6 @@ public sealed partial class ProgramEditorViewModel : ViewModelBase
             Status = Localization.Format(Strings.SaveFailed, ex.Message);
             op.Fail(Status);
         }
-    }
-
-    private static List<ToneOption> BuildToneOptions(Library library, ProgramData program)
-    {
-        var options = library.Tones
-            .Where(t => !t.IsInit)
-            .Select(t => new ToneOption(ToneRef.User(t.Number), $"T{t.Number:000}  {t.Name}", "user"))
-            .Concat(library.PresetTones.Select(t =>
-                new ToneOption(ToneRef.Preset(t.Number), $"P{t.Number:0000}  {t.Name}", $"cat:{t.Category:00}")))
-            .ToList();
-        // keep whatever the program currently uses selectable (INIT slots, presets without a known name)
-        foreach (var part in program.AllParts)
-            if (options.All(o => o.Ref != part.Tone))
-                options.Add(new ToneOption(part.Tone, $"{part.Tone}  {library.ToneDisplayName(part.Tone)}",
-                    part.Tone.UserToneNumber is not null ? "user" : "other"));
-        return options;
-    }
-
-    private static List<ToneGroup> BuildToneGroups(Library library, List<ToneOption> options)
-    {
-        var groups = new List<ToneGroup>
-        {
-            new("all", options.Count),
-            new("user", options.Count(o => o.Group == "user")),
-        };
-        groups.AddRange(library.PresetTones
-            .GroupBy(t => t.Category)
-            .OrderBy(g => g.Key)
-            .Select(g => new ToneGroup($"cat:{g.Key:00}", g.Count(), g.Key)));
-        return groups;
     }
 }
 

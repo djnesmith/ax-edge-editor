@@ -8,38 +8,19 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AxEdgeEditor.App.ViewModels;
 
-/// <summary>One tone in the part's tone picker; <see cref="Group"/> is "user" or "cat:NN" (preset category).</summary>
-public sealed record ToneOption(ToneRef Ref, string Label, string Group)
-{
-    public override string ToString() => Label;
-}
-
-/// <summary>Filter of the tone picker: all tones, user tones, or one preset category.</summary>
-public sealed record ToneGroup(string Key, int Count, int Category = -1)
-{
-    /// <summary>Computed on read, so it follows the UI language.</summary>
-    public string Label => Key switch
-    {
-        "all" => Localization.Format(Strings.ToneGroupAll, Count),
-        "user" => Localization.Format(Strings.ToneGroupUser, Count),
-        _ => $"Preset · {ToneCategories.Name(Category)} ({Count})",
-    };
-
-    public override string ToString() => Label;
-}
-
 /// <summary>One of the 4 parts of the edited program: [Program Tone n] + [Program Zone n].</summary>
 public sealed partial class PartViewModel : ViewModelBase
 {
     private readonly Library _library;
 
-    public PartViewModel(ProgramPart part, Library library, IReadOnlyList<ToneOption> toneOptions, IReadOnlyList<ToneGroup> toneGroups)
+    private readonly System.Action<int>? _editTone;
+
+    /// <param name="editTone">Opens the tone editor for a user tone number (none: no Edit tone button).</param>
+    public PartViewModel(ProgramPart part, Library library, System.Action<int>? editTone = null)
     {
         Part = part;
         _library = library;
-        ToneOptions = toneOptions;
-        ToneGroups = toneGroups;
-        SelectedToneGroup = GroupOfCurrentTone();
+        _editTone = editTone;
         Color = PartColors.For(part.Number);
         Brush = new SolidColorBrush(Color);
     }
@@ -51,29 +32,6 @@ public sealed partial class PartViewModel : ViewModelBase
     public string Title => IsCarrier ? Strings.VocCarrierTitle : $"Part {Number}";
     public Color Color { get; }
     public IBrush Brush { get; }
-    /// <summary>Every selectable tone (user + preset); the picker shows <see cref="FilteredToneOptions"/>.</summary>
-    public IReadOnlyList<ToneOption> ToneOptions { get; }
-    public IReadOnlyList<ToneGroup> ToneGroups { get; }
-
-    [ObservableProperty]
-    public partial ToneGroup? SelectedToneGroup { get; set; }
-
-    partial void OnSelectedToneGroupChanged(ToneGroup? value)
-    {
-        OnPropertyChanged(nameof(FilteredToneOptions));
-        OnPropertyChanged(nameof(SelectedTone));
-    }
-
-    /// <summary>Tones of the chosen group; the current tone stays in the list so the picker never shows it empty.</summary>
-    public IReadOnlyList<ToneOption> FilteredToneOptions => SelectedToneGroup is not { Key: not "all" } group
-        ? ToneOptions
-        : ToneOptions.Where(o => o.Group == group.Key || o.Ref == Part.Tone).ToList();
-
-    private ToneGroup? GroupOfCurrentTone()
-    {
-        var key = ToneOptions.FirstOrDefault(o => o.Ref == Part.Tone)?.Group;
-        return ToneGroups.FirstOrDefault(g => g.Key == key) ?? ToneGroups.FirstOrDefault();
-    }
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
@@ -93,22 +51,43 @@ public sealed partial class PartViewModel : ViewModelBase
 
     // ---- tone ----
     public string ToneName => _library.ToneDisplayName(Part.Tone);
-    public string ToneId => Part.Tone.ToString();
+    public string ToneId => _library.ExpansionTones.Find(Part.Tone) is { } exp ? $"{exp.Bank.Id} {exp.Tone.Number:000}" : Part.Tone.ToString();
     public string ToneKind => Part.Tone.UserToneNumber is not null ? "User Tone"
         : Part.Tone.PresetToneNumber is { } p
             ? _library.PresetTone(p) is { } preset ? $"Preset · {ToneCategories.Name(preset.Category)}" : "Preset"
-            : "Tone";
+            : _library.ExpansionTones.Find(Part.Tone) is { } e
+                ? e.Tone.Category >= 0 ? $"{e.Bank.Title} · {ToneCategories.Name(e.Tone.Category)}" : e.Bank.Title
+                : "Tone";
 
-    public ToneOption? SelectedTone
+    /// <summary>The part's tone; the tone browser assigns its pick here (one edit for undo and live edit).</summary>
+    public ToneRef Tone
     {
-        get => ToneOptions.FirstOrDefault(o => o.Ref == Part.Tone);
+        get => Part.Tone;
         set
         {
-            if (value is null || value.Ref == Part.Tone) return;
-            Part.Tone = value.Ref;
+            if (value == Part.Tone) return;
+            Part.Tone = value;
             Refresh();
         }
     }
+
+    /// <summary>The part plays a user tone, which the tone editor can open (preset tones are fixed).</summary>
+    public bool IsUserTone => Part.Tone.UserToneNumber is not null;
+
+    public bool CanEditTone => _editTone is not null;
+    public bool ShowEditTone => CanEditTone && IsUserTone;
+    public bool ShowPresetHint => CanEditTone && !IsUserTone;
+
+    /// <summary>Opens the tone editor for the part's user tone.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void EditTone()
+    {
+        if (Part.Tone.UserToneNumber is { } n) _editTone?.Invoke(n);
+    }
+
+    /// <summary>The tone browser for this part, opened on its current tone.</summary>
+    public ToneBrowserViewModel CreateToneBrowser() =>
+        new(_library, Part.Tone, Localization.Format(Strings.TbTitle, Title));
 
     // ---- zone ----
     public bool IsOn

@@ -60,6 +60,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     /// <summary>Builds <see cref="ConnectionLabel"/> in the current language (re-run when the language changes).</summary>
     private Func<string> _connectionText = () => Strings.NotConnected;
 
+    /// <summary>The connection in plain English for a bug report (the label above is translated).</summary>
+    private string _unitInfo = "not connected";
+
     private void SetConnectionText(Func<string> text)
     {
         _connectionText = text;
@@ -89,13 +92,15 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         CurrentPage = value switch
         {
             "library" => _libraryPage ??= _library is null ? null : new LibraryViewModel(_library, n => _ = OpenProgramAsync(n),
-                () => _session, OnProgramsWritten, StatusBar),
+                () => _session, OnProgramsWritten, StatusBar, n => _ = OpenToneEditorAsync(n)),
             "program" => Editor,
             "backups" => _backupsPage ??= new BackupsViewModel(() => _session,
                 n => _library is { } lib && n <= lib.Programs.Count ? lib.Programs[n - 1].Name : null,
                 (n, data) => OnProgramsWritten(new System.Collections.Generic.Dictionary<int, ProgramData> { [n] = data }),
                 folder => _ = ReloadLibraryAsync(folder),
-                () => _library?.PresetTones ?? [], StatusBar),
+                () => _library?.PresetTones ?? [], StatusBar,
+                n => _library is { } lib && n <= lib.Tones.Count ? lib.Tones[n - 1].Name : null,
+                OnToneSaved),
             "system" => _systemPage ??= new SystemViewModel(() => _session, StatusBar, _catalog ??= DataFiles.EffectCatalog()),
             _ => new PlaceholderViewModel(Strings.NavSystem),
         };
@@ -149,6 +154,14 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     {
         Update = release;
         UpdateFound?.Invoke(release);
+    }
+
+    /// <summary>Opens a new GitHub issue with the version, system and unit filled in (status bar, Help menu).</summary>
+    [RelayCommand]
+    private void ReportProblem()
+    {
+        var url = BugReport.NewIssueUrl(_unitInfo);
+        if (!Links.Open(url)) Message = Links.Issues;
     }
 
     [RelayCommand]
@@ -258,6 +271,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             return;
         }
         if (Editor is not null) await OpenProgramAsync(Editor.Number, confirmed: true);
+        StartExpansionTones();
         if (_session is { IsVirtual: false }) StartLibrarySync();
     }
 
@@ -272,6 +286,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             _session?.Dispose();
             _session = null;
             IsConnected = false;
+            _unitInfo = "not connected";
             _systemPage = null; // read again from the new connection
 
             if (option.Device is { } device)
@@ -293,6 +308,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                 SetConnectionText(() => id is null
                     ? $"{device.Name} · {kind} · {Strings.ConnNoResponse}"
                     : $"{device.Name} · {kind} · fw {FormatFirmware(id.SoftwareRevision)}");
+                _unitInfo = id is null ? $"AX-Edge (no identity reply) via {device.Kind}"
+                    : $"AX-Edge fw {FormatFirmware(id.SoftwareRevision)} via {device.Kind}";
                 if (id is null)
                     Message = Localization.Format(Strings.ConnNoIdentity, device.Name);
             }
@@ -300,6 +317,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             {
                 _session = new AxEdgeSession(VirtualAxEdge.FromBackup(folder), writesEnabled: true);
                 SetConnectionText(() => Localization.Format(Strings.ConnVirtualLabel, Path.GetFileName(folder)));
+                _unitInfo = "virtual unit (from a backup)";
             }
 
             IsConnected = _session is not null;
@@ -314,6 +332,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             op.Fail(Localization.Format(Strings.ConnFailed, option.Name, ex.Message));
             SetConnectionText(() => Strings.NotConnected);
+            _unitInfo = "not connected";
             Message = Localization.Format(Strings.ConnFailed, option.Name, ex.Message);
             Log.Error("App", $"connect to {option.Name} failed", ex);
         }
@@ -386,7 +405,11 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         }
         if (_library is null && _session is not null) _library = EmptyLibrary(); // the sync fills it in
 
-        if (_library is not null) _library.PresetTones = DataFiles.PresetTones();
+        if (_library is not null)
+        {
+            _library.PresetTones = DataFiles.PresetTones();
+            _library.ExpansionTones = _session is { IsVirtual: true } ? ExpansionToneList.Empty : ExpansionToneLibrary.Cached;
+        }
 
         if (_library is null)
         {
@@ -399,7 +422,39 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         foreach (var slot in _library.Programs)
             ProgramList.Add(new ProgramListItem(slot.Number, slot.Name.Length > 0 ? slot.Name : "…"));
         await OpenProgramAsync(1);
+        StartExpansionTones();
         if (real) StartLibrarySync();
+    }
+
+    /// <summary>
+    /// Reads the tones of the installed expansions in the background (only a quick check when the cached list still
+    /// matches), so the parts show their names and the tone browser offers them.
+    /// </summary>
+    private void StartExpansionTones()
+    {
+        if (_session is not { } session || _library is not { } library) return;
+        _ = Task.Run(async () =>
+        {
+            var cached = !session.IsVirtual && ExpansionToneLibrary.Cached.Count > 0;
+            using var op = cached ? null : StatusBar.Begin(Strings.StReadingExpansionTones);
+            try
+            {
+                var list = await ExpansionToneLibrary.EnsureAsync(session, progress: op is null ? null : (done, total) => op.Report(done, total));
+                op?.Complete(Localization.Format(Strings.StExpansionTonesRead, list.Count, list.Banks.Count, op.Seconds));
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (_library != library || ReferenceEquals(library.ExpansionTones, list)) return;
+                    library.ExpansionTones = list;
+                    Editor?.RefreshToneNames();
+                    RefreshLibraryPage();
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("App", $"reading the expansion tones failed: {ex.Message}");
+                op?.Fail(Localization.Format(Strings.StExpansionTonesFailed, ex.Message));
+            }
+        });
     }
 
     private static string FormatFirmware(byte[] rev) => rev.Length == 4 ? $"{rev[1]}.{rev[3]:00}" : Convert.ToHexString(rev);
@@ -532,6 +587,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             Tab = tab,
             IsVerifying = verifying,
+            EditTone = n => _ = OpenToneEditorAsync(n),
         };
         editor.Saved += OnProgramSaved;
         Editor?.Close();
@@ -559,6 +615,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             var library = await Task.Run(() => BackupReader.LoadLibrary(folder));
             library.PresetTones = _library?.PresetTones ?? [];
+            library.ExpansionTones = _library?.ExpansionTones ?? ExpansionToneList.Empty;
             _library = library;
             _backupFolder = folder;
             for (var i = 0; i < ProgramList.Count && i < library.Programs.Count; i++) ProgramList[i].Name = library.Programs[i].Name;
@@ -577,6 +634,54 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _library.Programs[number - 1].IsComplete = true;
         ProgramList[number - 1].Name = data.Name;
         _libraryPage = null; // rebuilt on next visit
+        if (_session is { IsVirtual: false }) LibraryCache.Save(_library);
+    }
+
+    // ---------------- tone editor (own window per user tone) ----------------
+
+    /// <summary>Brings an already open editor of the tone forward; false when there is none.</summary>
+    public Func<int, bool>? ActivateToneEditor { get; set; }
+
+    /// <summary>Opens the window for a new tone editor (set by the main window).</summary>
+    public Action<ToneEditorViewModel>? ShowToneEditor { get; set; }
+
+    public async Task OpenToneEditorAsync(int number)
+    {
+        if (ActivateToneEditor?.Invoke(number) == true) return;
+        if (_session is not { } session)
+        {
+            Message = Strings.TeNeedsUnit;
+            return;
+        }
+        var label = $"T{number:000}";
+        using var op = StatusBar.Begin(Localization.Format(Strings.StLoadingTone, label));
+        try
+        {
+            var tone = await Task.Run(() => session.ReadTone(number, (done, total) => op.Report(done, total)));
+            _catalog ??= DataFiles.EffectCatalog();
+            var editor = new ToneEditorViewModel(number, tone, session, _catalog, StatusBar);
+            editor.ToneNameOf = n => _library is { } lib && n <= lib.Tones.Count ? lib.Tones[n - 1].Name : null;
+            editor.Saved += OnToneSaved;
+            op.Complete();
+            if (ActivateToneEditor?.Invoke(number) == true) { editor.Dispose(); return; }
+            ShowToneEditor?.Invoke(editor);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("App", $"loading {label} failed", ex);
+            op.Fail(ex.Message);
+            Message = ex.Message;
+        }
+    }
+
+    private void OnToneSaved(int number, ToneData tone)
+    {
+        if (_library is null || number > _library.Tones.Count) return;
+        var tones = _library.Tones.ToList();
+        tones[number - 1] = tones[number - 1] with { Name = tone.Name, Category = tone.Category };
+        _library.Tones = tones;
+        _libraryPage?.Tones.Rebuild();
+        Editor?.RefreshToneNames();
         if (_session is { IsVirtual: false }) LibraryCache.Save(_library);
     }
 

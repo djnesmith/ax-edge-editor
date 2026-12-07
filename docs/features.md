@@ -12,7 +12,7 @@ Značky priority: **[1]** první verze · **[2]** brzy potom · **[3]** někdy /
 | **[2]** | Ovladače a jejich mapování, efekty, EQ partů, arpeggio, přeskládání slotů a přesun zvuků s opravou odkazů, porovnání záloh, **import zvuku ze souboru Zenology**, Bluetooth MIDI |
 | **[3]** | Vocoder, scale tune, voice reserve, systémová nastavení, setlisty, **editor zvuků** |
 
-Zvuky vznikají v Zenology → export do souboru → flash disk → import v nástroji. Editor by měl umět tenhle soubor nahrát rovnou přes MIDI (potřebujeme ukázkový exportovaný soubor, formát zatím neznáme).
+Zvuky vznikají v Zenology → export do souboru → flash disk → import v nástroji. Editor by měl umět tenhle soubor nahrát rovnou přes MIDI Formát exportu (`.svz`) i banky Zenology (`.bin`) je rozluštěný, viz [zenology-svz.md](zenology-svz.md).
 
 Pojmy: **Program** = to, co se vybírá na nástroji; skládá se ze **4 partů**, každý part hraje jeden **Tone** (zvuk). Zvuky jsou User Tones (256 slotů) nebo presety.
 
@@ -81,7 +81,7 @@ AX-Edge má: 7 Assignable buttonů, Modulation bar, Ribbon (pozice + tlak), Assi
 
 ### 2.1b Import zvuku z Zenology [2]
 - přetáhnout exportovaný soubor z Zenology do knihovny → vybrat cílový User Tone slot → nahrát přes MIDI (bez flash disku)
-- ⚠️ formát exportu zatím neznámý – potřebujeme ukázkový soubor
+- formát exportu `.svz` i banky `.bin` je známý ([zenology-svz.md](zenology-svz.md)); u části parametrů s nulovou hodnotou ještě není jistá přesná pozice
 
 ### 2.2 Zvuky (User Tones)
 - seznam 256 slotů: jméno, kategorie, **ve kterých programech je použitý**
@@ -116,6 +116,8 @@ AX-Edge má: 7 Assignable buttonů, Modulation bar, Ribbon (pozice + tlak), Assi
 
 ## 4. Editor zvuků [3] – nice to have
 - partials, filtry, obálky, LFO; data už umíme číst (33 bloků na zvuk), UI zatím neřešíme
+- referenční přehled všeho, co umí editor tónu v Zenology (VISUAL EDIT, PRO EDIT, MFX) a jak to odpovídá
+  parametrům AX-Edge: `docs/tone-editor-reference.md`
 
 ## 5. Systémová nastavení [3]
 - System Common/Control (MIDI kanály, Tx/Rx, velocity křivka, tempo…), Master EQ, Master Comp, systémový Chorus/Reverb
@@ -127,7 +129,7 @@ AX-Edge má: 7 Assignable buttonů, Modulation bar, Ribbon (pozice + tlak), Assi
 Nalezené cestou, zatím se neřeší. Ověřovat jde vždy jen čtením přes `Probe watch` / `Probe speed` (nic se nezapisuje).
 
 - [ ] **MFX nosného zvuku vocoderu (CRR MFX).** Na adrese programu `00 38 00` je blok 144 B, který MIDI Implementation neuvádí – vrátil ho jeden velký RQ1 přes celý program (`Probe speed`, test E). Velikost odpovídá MFX bloku (MFX 1–4 jsou na `00 30/32/34/36 00`), takže je to nejspíš MFX partu 5. Ověřit: spustit `Probe watch` s tímto blokem a na panelu měnit CRR MFX (typ, Fllw Tone MFX). Pak přidat do `AxEdgeLayout.Program` (pozor: mění počet bloků programu → zálohy, cache, `.axlib`, `SaveProgramVerified`) a do záložky Vocoder.
-- [ ] **Další nezmapovaná data programu.** Jeden RQ1 přes celý program vrátil 104 DT1 / 6372 B, víc než známých 25 bloků. Zjistit, co v rozsahu `00 00 00 – 00 55 08` ještě je, a jestli to záloha a uložení programu nemusí přenášet taky (dnes se zálohuje jen 25 známých bloků).
+- [ ] **Další nezmapovaná data programu.** Jeden RQ1 přes celý program vrátil 104 DT1 / 6372 B, víc než známých 25 bloků. Zjistit, co v rozsahu `00 00 00 – 00 55 08` ještě je, a jestli to záloha a uložení programu nemusí přenášet taky (dnes se zálohuje 26 známých bloků). Jeden z nich už je nalezený: MFX nosného zvuku vocoderu na `00 38 00` (Program MFX 5, podle mapy adres Roland appky; přidán do layoutu).
 - [ ] **Scale tune partů.** Program Tone obsahuje ladění jednotlivých tónů C–B pro každý part (`Part Scale Tune for C … B`, offsety `00 20`–`00 2B`, 0–127 = −64…+63 centů). Editor ho nezobrazuje; přidat do inspektoru partu (předvolby stupnic: Equal, arabské, Just…). Systémový přepínač Scale tune už v editoru je.
 - [ ] **Obnova systémového nastavení ze záloh.** Obrazovka Zálohy umí obnovit jen programy. Přidat obnovu systému ze souboru `System <datum>.syx` (bezpečnostní kopie před zápisem systému v `%LOCALAPPDATA%\AxEdgeEditor\slot-backups`) i ze `system.syx` v plné záloze – se stejným postupem jako zápis z obrazovky Systém (záloha → změněné bloky → ověření).
 - [ ] **A/B porovnání.** Jedním tlačítkem přepínat v režimu Živě mezi původní a upravenou verzí programu (do Temporary Programu se pošle uložená / upravená verze), aby šlo slyšet, jestli je úprava k lepšímu.
@@ -135,7 +137,7 @@ Nalezené cestou, zatím se neřeší. Ověřovat jde vždy jen čtením přes `
 - [ ] **Poznámky a štítky k programům** v PC knihovnách (`.axlib`): píseň, tónina, „úvod / refrén“ – hodí se k setlistům.
 - [ ] **Porovnání se zálohou.** Co se v nástroji změnilo od poslední zálohy – po programech a sekcích (jména, zvuky partů, efekty …).
 - [ ] **Automatická záloha** před prvním zápisem daného dne (celá záloha dnes trvá ~11 min, šla by na pozadí).
-- [ ] **Import ze Zenology** – potřebuju ukázkový exportovaný soubor.
+- [x] **Import ze Zenology** – editor tónu → **Import from ZENOLOGY…**: banka `.bin` nebo export `.svz`, výběr tónu, uložení přes Save (se zálohou). Zbývá upřesnit pozice nulových parametrů dalšími páry export + čtení z nástroje.
 - [ ] **Distribuce:** winget manifest, podepsaný exe (SignPath Foundation).
 
 ## Otázky pro tebe

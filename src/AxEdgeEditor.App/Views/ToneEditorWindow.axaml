@@ -1,0 +1,300 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AxEdgeEditor.App.ViewModels"
+        xmlns:views="using:AxEdgeEditor.App.Views"
+        xmlns:res="using:AxEdgeEditor.App.Resources"
+        xmlns:controls="using:AxEdgeEditor.App.Controls"
+        xmlns:model="using:AxEdgeEditor.Core.Model"
+        x:Class="AxEdgeEditor.App.Views.ToneEditorWindow"
+        x:DataType="vm:ToneEditorViewModel"
+        Icon="/Assets/app-icon.png"
+        Title="{Binding Title}"
+        Width="1280" Height="820" MinWidth="1200" MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="56,*,Auto">
+
+        <!-- ===== Top bar: tone, name, category, play, revert, save ===== -->
+        <Border Background="{StaticResource TopBarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="20,0">
+                <Border Background="{StaticResource FieldBrush}" BorderBrush="{StaticResource FieldBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,0" Height="36">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Classes="mono" Foreground="{StaticResource MutedBrush}" Text="{Binding NumberLabel}" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding Name}" MaxLength="16" Width="170" FontWeight="SemiBold" FontSize="14"
+                                 Background="Transparent" BorderThickness="0" Padding="0" VerticalContentAlignment="Center" ToolTip.Tip="{x:Static res:Strings.TeNameTip}" />
+                    </StackPanel>
+                </Border>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedIndex="{Binding Category}" Width="190" Margin="12,0,0,0"
+                          VerticalAlignment="Center" MaxDropDownHeight="420" ToolTip.Tip="{x:Static res:Strings.LbCategory}" />
+
+                <!-- Visual (graphs) / Detail (every parameter), like Zenology's VISUAL EDIT / PRO EDIT -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Button Classes="tab" Classes.selected="{Binding IsVisual}" Command="{Binding ShowVisualCommand}"
+                            Content="{x:Static res:Strings.TeVisual}" ToolTip.Tip="{x:Static res:Strings.TeVisualTip}" />
+                    <Button Classes="tab" Classes.selected="{Binding IsDetail}" Command="{Binding ShowDetailCommand}"
+                            Content="{x:Static res:Strings.TeDetail}" ToolTip.Tip="{x:Static res:Strings.TeDetailTip}" />
+                </StackPanel>
+
+                <ToggleSwitch Grid.Column="3" IsChecked="{Binding IsAuditioning}" IsEnabled="{Binding CanAudition}" VerticalAlignment="Center" Margin="0,0,16,0"
+                              OnContent="{x:Static res:Strings.TeAudition}" OffContent="{x:Static res:Strings.TeAudition}" ToolTip.Tip="{x:Static res:Strings.TeAuditionTip}" />
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <!-- tools: import from ZENOLOGY, copy / swap partials (like Zenology's partial COPY and EXCHANGE), init, save a copy -->
+                    <Button x:Name="ToolsButton" Classes="ghost" Content="{x:Static res:Strings.TeTools}" ToolTip.Tip="{x:Static res:Strings.TeToolsTip}">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Spacing="10" Margin="4" Width="300">
+                                    <TextBlock Classes="caption" Text="ZENOLOGY" />
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Content="{x:Static res:Strings.TeImportZenology}" Command="{Binding ImportZenologyCommand}"
+                                            ToolTip.Tip="{x:Static res:Strings.TeImportZenologyTip}" />
+                                    <TextBlock Classes="caption" Text="{x:Static res:Strings.TePartialsCaption}" Margin="0,6,0,0" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="muted" Text="{x:Static res:Strings.TePartialCopyTitle}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding PartialNumbers}" SelectedItem="{Binding PartialSource}" Width="70" />
+                                        <TextBlock Classes="muted" Text="{x:Static res:Strings.TePartialTo}" VerticalAlignment="Center" />
+                                        <ComboBox ItemsSource="{Binding PartialNumbers}" SelectedItem="{Binding PartialTarget}" Width="70" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                        <Button Classes="ghost" Content="{x:Static res:Strings.TePartialSwap}" Command="{Binding SwapPartialsCommand}"
+                                                IsEnabled="{Binding CanCopyPartial}" ToolTip.Tip="{x:Static res:Strings.TePartialSwapTip}" />
+                                        <Button Classes="primary" Content="{x:Static res:Strings.TePartialCopy}" Command="{Binding CopyPartialCommand}"
+                                                IsEnabled="{Binding CanCopyPartial}" ToolTip.Tip="{x:Static res:Strings.TePartialCopyTip}" />
+                                    </StackPanel>
+                                    <!-- back to the initial values (ZENOLOGY's INITIAL TONE), one partial or the whole tone -->
+                                    <TextBlock Classes="caption" Text="{x:Static res:Strings.TeInitCaption}" Margin="0,6,0,0" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ComboBox ItemsSource="{Binding PartialNumbers}" SelectedItem="{Binding InitPartialNumber}" Width="70" />
+                                        <Button Classes="ghost" Content="{x:Static res:Strings.TeInitPartial}" Command="{Binding InitPartialCommand}"
+                                                ToolTip.Tip="{x:Static res:Strings.TeInitPartialTip}" />
+                                    </StackPanel>
+                                    <Button Classes="ghost" HorizontalAlignment="Right" Content="{x:Static res:Strings.TeInitTone}" Command="{Binding InitToneCommand}"
+                                            ToolTip.Tip="{x:Static res:Strings.TeInitToneTip}" />
+                                    <!-- the edited tone into another slot; this window stays on its own tone -->
+                                    <TextBlock Classes="caption" Text="{x:Static res:Strings.TeSaveCopyCaption}" Margin="0,6,0,0" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <NumericUpDown Value="{Binding CopyTarget}" Minimum="1" Maximum="256" Increment="1" FormatString="0" Width="110" />
+                                        <TextBlock Text="{Binding CopyTargetName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="170" />
+                                    </StackPanel>
+                                    <Button Classes="ghost" HorizontalAlignment="Right" Content="{Binding SaveCopyLabel}" Command="{Binding SaveCopyCommand}"
+                                            IsEnabled="{Binding CanSaveCopy}" ToolTip.Tip="{x:Static res:Strings.TeSaveCopyTip}" />
+                                    <Border Background="{StaticResource WarnBgBrush}" CornerRadius="8" Padding="10,8" IsVisible="{Binding IsConfirmingCopy}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{Binding SaveCopyConfirm}" Foreground="{StaticResource WarnTextBrush}" TextWrapping="Wrap" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                <Button Classes="ghost" Content="{x:Static res:Strings.Cancel}" Command="{Binding CancelSaveCopyCommand}" />
+                                                <Button Classes="primary" Content="{x:Static res:Strings.BkWrite}" Command="{Binding ConfirmSaveCopyCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="UndoButton" Classes="ghost" Padding="8,7" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Content="↶" FontSize="15" />
+                    <Button x:Name="RedoButton" Classes="ghost" Padding="8,7" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Content="↷" FontSize="15" />
+                    <Button Classes="ghost" Content="{x:Static res:Strings.Revert}" Command="{Binding RevertCommand}" IsEnabled="{Binding IsDirty}" />
+                </StackPanel>
+                <Button Grid.Column="5" Classes="primary" Content="{x:Static res:Strings.Save}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsDirty}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- ===== Visual: one partial, panels with graphs ===== -->
+        <DockPanel Grid.Row="1" Margin="16" IsVisible="{Binding IsVisual}">
+            <DockPanel.Resources>
+                        <DataTemplate x:Key="VisualPanelTemplate" x:DataType="vm:VisualPanel">
+                            <Border Classes="panel" Padding="14,12">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Classes="caption" Text="{Binding Title}" Foreground="{Binding Accent}" />
+                                    <controls:StructureControl IsVisible="{Binding HasStructure}" Tone="{Binding Tone}"
+                                                               SelectedPartial="{Binding SelectedPartial}" Version="{Binding Version}" />
+                                    <controls:RangeControl IsVisible="{Binding HasRanges}" Range="{x:Static model:PartialRange.Key}" Tone="{Binding Tone}"
+                                                           SelectedPartial="{Binding SelectedPartial}" Stroke="{Binding Accent}" Version="{Binding Version}" />
+                                    <controls:RangeControl IsVisible="{Binding HasRanges}" Range="{x:Static model:PartialRange.Velocity}" Tone="{Binding Tone}"
+                                                           SelectedPartial="{Binding SelectedPartial}" Stroke="{Binding Accent}" Version="{Binding Version}" />
+                                    <controls:RoutingControl IsVisible="{Binding HasRouting}" Tone="{Binding Tone}" Effects="{Binding Effects}"
+                                                             Stroke="{Binding Accent}" Version="{Binding Version}" />
+                                    <controls:OscShapeControl IsVisible="{Binding HasOscShape}" Tone="{Binding Tone}"
+                                                              Partial="{Binding Partial}" Stroke="{Binding Accent}" Version="{Binding Version}" Height="130" />
+                                    <controls:EnvelopeGraphControl IsVisible="{Binding HasEnvelope}" Shape="{Binding Shape}" Tone="{Binding Tone}"
+                                                                   Partial="{Binding Partial}" Stroke="{Binding Accent}" Version="{Binding Version}" Height="170" />
+                                    <controls:FilterCurveControl IsVisible="{Binding HasFilterCurve}" Tone="{Binding Tone}"
+                                                                 Partial="{Binding Partial}" Stroke="{Binding Accent}" Version="{Binding Version}" Height="170" />
+                                    <controls:EqCurveControl IsVisible="{Binding HasEqCurve}" Eq="{Binding Eq}" Stroke="{Binding Accent}"
+                                                             Version="{Binding Version}" Height="170" />
+                                    <controls:LfoGraphControl IsVisible="{Binding HasLfo}" Lfo="{Binding Lfo}" Tone="{Binding Tone}"
+                                                              Partial="{Binding Partial}" Stroke="{Binding Accent}" Version="{Binding Version}" Height="140" />
+                                    <controls:StepLfoControl IsVisible="{Binding IsStepLfo}" Lfo="{Binding Lfo}" Tone="{Binding Tone}"
+                                                             Partial="{Binding Partial}" Stroke="{Binding Accent}" Version="{Binding Version}" Height="160" />
+                                    <ItemsControl ItemsSource="{Binding Values}">
+                                        <ItemsControl.Styles>
+                                            <!-- hide the whole cell, so the grid closes up -->
+                                            <Style Selector="ContentPresenter" x:DataType="vm:ToneValueViewModel">
+                                                <Setter Property="IsVisible" Value="{Binding IsApplicable}" />
+                                            </Style>
+                                        </ItemsControl.Styles>
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="2" ColumnSpacing="14" RowSpacing="6" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ToneValueViewModel">
+                                                <StackPanel Spacing="2" ToolTip.Tip="{Binding Tip}">
+                                                    <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                                    <Button IsVisible="{Binding IsWave}" Command="{Binding PickWaveCommand}" Classes="ghost"
+                                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="0" Height="28" Padding="10,0">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Text="{Binding WaveName}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="…" FontSize="12" Foreground="{StaticResource FaintBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Button>
+                                                    <ComboBox IsVisible="{Binding IsList}" ItemsSource="{Binding Options}" SelectedIndex="{Binding SelectedIndex}"
+                                                              HorizontalAlignment="Stretch" MaxDropDownHeight="360" FontSize="12" MinHeight="0" Height="28" Padding="10,0" />
+                                                    <Grid IsVisible="{Binding IsNumber}" ColumnDefinitions="*,70">
+                                                        <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding SliderValue}" VerticalAlignment="Center" Margin="0,-10" />
+                                                        <TextBox Grid.Column="1" Classes="mono value" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                                                 HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Margin="8,0,0,0" FontSize="12"
+                                                                 MinHeight="0" Height="28" Padding="8,0" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+            </DockPanel.Resources>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                <ItemsControl ItemsSource="{Binding PartialTabs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PartialTab">
+                            <Button Classes="tab" Classes.selected="{Binding IsSelected}" Command="{Binding Select}" CommandParameter="{Binding Number}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center"
+                                            Background="{Binding IsOn, Converter={x:Static views:ToneEditorWindow.OnBrush}}" />
+                                    <TextBlock Text="{Binding Label}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Width="1" Margin="8,6" Background="#2A2F38" />
+                <Button Classes="tab" Classes.selected="{Binding IsStructure}" Command="{Binding ShowStructureCommand}"
+                        Content="{x:Static res:Strings.TeStructureTab}" ToolTip.Tip="{x:Static res:Strings.TeStructureTip}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="muted" Text="{x:Static res:Strings.TeVisualHint}" VerticalAlignment="Center"
+                           IsVisible="{Binding IsPartialView}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{x:Static res:Strings.TeStructureHint}" VerticalAlignment="Center"
+                           IsVisible="{Binding IsStructure}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="16,0,0,0" />
+            </Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="14">
+                <!-- STRUCTURE tab: all four partials, how they are paired, their key and velocity ranges -->
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="14" IsVisible="{Binding IsStructure}">
+                    <ContentControl Content="{Binding StructurePanel}" ContentTemplate="{StaticResource VisualPanelTemplate}" />
+                    <ContentControl Grid.Column="1" Content="{Binding RangePanel}" ContentTemplate="{StaticResource VisualPanelTemplate}" />
+                    <!-- ROUTING: levels, DRY/MFX, sends -->
+                    <ContentControl Grid.Row="1" Grid.ColumnSpan="2" Content="{Binding RoutingPanel}" ContentTemplate="{StaticResource VisualPanelTemplate}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding VisualPanels}" IsVisible="{Binding IsPartialView}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="2" ColumnSpacing="14" RowSpacing="14" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <StaticResource ResourceKey="VisualPanelTemplate" />
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ===== Detail: every parameter, PRO EDIT order ===== -->
+        <Grid Grid.Row="1" ColumnDefinitions="180,*" Margin="16" IsVisible="{Binding IsDetail}">
+
+            <!-- ===== Sections (PRO EDIT order) ===== -->
+            <ListBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" Margin="0,0,14,0">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToneSectionItem">
+                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" Padding="4,2" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Grid.Column="1" Classes="panel" Padding="0">
+                <Panel>
+                    <DockPanel IsVisible="{Binding !IsMfx}">
+                        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+                            <Grid ColumnDefinitions="210,*">
+                                <TextBlock Classes="h2" Text="{Binding SelectedSection.Label, FallbackValue=''}" VerticalAlignment="Center" />
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding PartialHeaders}" IsVisible="{Binding HasPartialColumns}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="14" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PartialHeader">
+                                            <StackPanel Orientation="Horizontal" Spacing="6" Opacity="{Binding IsOn, Converter={x:Static views:ToneEditorWindow.OnOpacity}}">
+                                                <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center"
+                                                        Background="{Binding IsOn, Converter={x:Static views:ToneEditorWindow.OnBrush}}" />
+                                                <TextBlock Classes="caption" Text="{Binding Label}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Rows}" Margin="16,6,16,12">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ToneRowViewModel">
+                                        <Border BorderBrush="#1E2228" BorderThickness="0,0,0,1" Padding="0,4">
+                                            <Grid ColumnDefinitions="210,*">
+                                                <TextBlock Text="{Binding Label}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="14" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:ToneValueViewModel">
+                                                            <Panel ToolTip.Tip="{Binding Tip}" Opacity="{Binding Opacity}">
+                                                                <ComboBox IsVisible="{Binding IsList}" ItemsSource="{Binding Options}" SelectedIndex="{Binding SelectedIndex}"
+                                                                          HorizontalAlignment="Stretch" MaxDropDownHeight="360" FontSize="12" MinHeight="0" Height="30" Padding="10,0" />
+                                                                <Button IsVisible="{Binding IsWave}" Command="{Binding PickWaveCommand}" Classes="ghost"
+                                                                        Opacity="{Binding IsPcm, Converter={x:Static views:ToneEditorWindow.OnOpacity}}"
+                                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="0" Height="30" Padding="10,0">
+                                                                    <Grid ColumnDefinitions="*,Auto">
+                                                                        <TextBlock Text="{Binding WaveName}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                        <TextBlock Grid.Column="1" Text="…" FontSize="12" Foreground="{StaticResource FaintBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                                                    </Grid>
+                                                                </Button>
+                                                                <Grid IsVisible="{Binding IsNumber}" ColumnDefinitions="*,76">
+                                                                    <Slider Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding SliderValue}" VerticalAlignment="Center" Margin="0,-10" />
+                                                                    <TextBox Grid.Column="1" Classes="mono value" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                                                             HorizontalContentAlignment="Right" VerticalContentAlignment="Center" Margin="8,0,0,0" FontSize="12"
+                                                                             MinHeight="0" Height="30" Padding="8,0" />
+                                                                </Grid>
+                                                            </Panel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+
+                    <ScrollViewer IsVisible="{Binding IsMfx}">
+                        <views:EffectEditorView DataContext="{Binding Mfx}" />
+                    </ScrollViewer>
+                </Panel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="20,8">
+            <TextBlock Classes="status" Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+        </Border>
+    </Grid>
+</Window>

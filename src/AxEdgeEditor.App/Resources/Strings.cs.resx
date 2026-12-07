@@ -36,9 +36,22 @@
   <data name="VelocityHint" xml:space="preserve"><value>Vrstvení podle síly úhozu, 1–127</value></data>
   <data name="SectionNotReady" xml:space="preserve"><value>Tahle sekce zatím není hotová. Data se čtou i ukládají celá, jen pro ně ještě není editor.</value></data>
   <data name="CaptionTone" xml:space="preserve"><value>ZVUK</value></data>
-  <data name="ToneGroupAll" xml:space="preserve"><value>Všechny zvuky ({0})</value></data>
-  <data name="ToneGroupUser" xml:space="preserve"><value>Uživatelské zvuky ({0})</value></data>
-  <data name="ToneGroupTip" xml:space="preserve"><value>Které zvuky nabídnout: tvoje uživatelské, nebo jednu kategorii vestavěných presetů</value></data>
+  <data name="TbTitle" xml:space="preserve"><value>Zvuk pro {0}</value></data>
+  <data name="TbButtonTip" xml:space="preserve"><value>Vybrat zvuk: uživatelské nebo presetové zvuky, podle kategorie, s hledáním</value></data>
+  <data name="TbLibraries" xml:space="preserve"><value>KNIHOVNY ZVUKŮ</value></data>
+  <data name="TbCategories" xml:space="preserve"><value>KATEGORIE</value></data>
+  <data name="TbUserTones" xml:space="preserve"><value>Uživatelské zvuky</value></data>
+  <data name="TbPresetTones" xml:space="preserve"><value>Presetové zvuky</value></data>
+  <data name="TbExpansionRange" xml:space="preserve"><value>{0} · rozšíření</value></data>
+  <data name="StReadingExpansionTones" xml:space="preserve"><value>Načítám zvuky rozšíření z AX-Edge…</value></data>
+  <data name="StExpansionTonesRead" xml:space="preserve"><value>Zvuky rozšíření načteny: {0} zvuků v {1} rozšířeních ({2})</value></data>
+  <data name="StExpansionTonesFailed" xml:space="preserve"><value>Načtení zvuků rozšíření selhalo: {0}</value></data>
+  <data name="TbAll" xml:space="preserve"><value>Vše</value></data>
+  <data name="TbSearch" xml:space="preserve"><value>Hledat název, číslo nebo kategorii…</value></data>
+  <data name="TbHint" xml:space="preserve"><value>Dvojklikem zvuk použiješ</value></data>
+  <data name="TbUse" xml:space="preserve"><value>Použít zvuk</value></data>
+  <data name="TbNoMatch" xml:space="preserve"><value>Žádný zvuk neodpovídá.</value></data>
+  <data name="TbNoPresets" xml:space="preserve"><value>Chybí názvy presetových zvuků (nenašel se soubor preset-tones.json). Preset, který part už má, zůstane – na tlačítku zvuku je jeho číslo.</value></data>
   <data name="Cancel" xml:space="preserve"><value>Zrušit</value></data>
   <data name="OpenProgramOverwritten" xml:space="preserve"><value>{0} se v nástroji přepsal, ale tady má neuložené změny. Uložením bys ho přepsal znovu.</value></data>
   <data name="BkSafetyTitle" xml:space="preserve"><value>Pojistné kopie slotů</value></data>
@@ -59,7 +72,6 @@
   <data name="BkOpenFolder" xml:space="preserve"><value>Otevřít složku</value></data>
   <data name="BkRefresh" xml:space="preserve"><value>Obnovit seznam</value></data>
   <data name="BkNone" xml:space="preserve"><value>Zatím žádné zálohy. Vytvoř první tlačítkem nahoře.</value></data>
-  <data name="BkProgramsInBackup" xml:space="preserve"><value>Programy v záloze</value></data>
   <data name="BkSearch" xml:space="preserve"><value>Hledat…</value></data>
   <data name="BkTargetSlot" xml:space="preserve"><value>Obnovit do slotu</value></data>
   <data name="BkWrite" xml:space="preserve"><value>Zapsat</value></data>
@@ -92,6 +104,8 @@
   <data name="StBackup" xml:space="preserve"><value>Zálohuji nástroj</value></data>
   <data name="StArranging" xml:space="preserve"><value>Zapisuji nové pořadí programů</value></data>
   <data name="StHistory" xml:space="preserve"><value>Historie</value></data>
+  <data name="StReportProblem" xml:space="preserve"><value>Nahlásit problém</value></data>
+  <data name="StReportProblemTip" xml:space="preserve"><value>Otevře nové hlášení (issue) na GitHubu s vyplněnou verzí editoru, systémem a firmwarem jednotky. Je potřeba účet na GitHubu.</value></data>
   <data name="LbLibraryMeta" xml:space="preserve"><value>{0} programů · upraveno {1}</value></data>
   <data name="LbNewName" xml:space="preserve"><value>Nová knihovna {0}</value></data>
   <data name="LbImport" xml:space="preserve"><value>Import knihovny</value></data>
@@ -211,6 +225,7 @@
   <data name="EffSensTip" xml:space="preserve"><value>Citlivost −63…+63</value></data>
   <data name="EffAssignTip" xml:space="preserve"><value>Cílový parametr (závisí na typu efektu)</value></data>
   <data name="EffPartMfx" xml:space="preserve"><value>MFX partu {0}</value></data>
+  <data name="EffCarrierMfx" xml:space="preserve"><value>MFX nosného zvuku</value></data>
   <data name="EffIfxTitle" xml:space="preserve"><value>IFX (společný insert)</value></data>
   <data name="EffOffSuffix" xml:space="preserve"><value>{0} (vyp.)</value></data>
   <data name="EffControlN" xml:space="preserve"><value>Ovládání {0}</value></data>
@@ -458,4 +473,88 @@
   <data name="AboutDevBuild" xml:space="preserve"><value>Vývojová verze</value></data>
   <data name="AboutDescription" xml:space="preserve"><value>Neoficiální editor pro keytar Roland AX-Edge: programy, efekty, knihovna a zálohy. Není spojen se společností Roland Corporation.</value></data>
   <data name="AboutGuide" xml:space="preserve"><value>Příručka</value></data>
+  <data name="TeTitle" xml:space="preserve"><value>Editor zvuku</value></data>
+  <data name="TeSectionAxEdge" xml:space="preserve"><value>JEN AX-EDGE</value></data>
+  <data name="TePartialN" xml:space="preserve"><value>PARTIAL {0}</value></data>
+  <data name="TeAudition" xml:space="preserve"><value>Přehrávat na AX-Edge</value></data>
+  <data name="TeAuditionTip" xml:space="preserve"><value>Úpravy hned uslyšíš na nástroji: part 1 aktuálního programu hraje tento zvuk. Nic se neukládá, dokud neuložíš; vypnutím (nebo zavřením okna) se part 1 vrátí.</value></data>
+  <data name="TeAuditionOn" xml:space="preserve"><value>Part 1 aktuálního programu teď hraje tento zvuk i s úpravami.</value></data>
+  <data name="TeNameTip" xml:space="preserve"><value>Jméno zvuku (16 znaků)</value></data>
+  <data name="TeUnsaved" xml:space="preserve"><value>{0} {1} má neuložené změny. Uložit je nejdřív do nástroje?</value></data>
+  <data name="TeEditTone" xml:space="preserve"><value>Upravit zvuk</value></data>
+  <data name="TeEditToneTip" xml:space="preserve"><value>Otevřít editor tohoto uživatelského zvuku</value></data>
+  <data name="TeNeedsUnit" xml:space="preserve"><value>Pro úpravy zvuků se připoj k AX-Edge (nebo otevři virtuální nástroj).</value></data>
+  <data name="StLoadingTone" xml:space="preserve"><value>Načítám zvuk {0}</value></data>
+  <data name="WbTitleL" xml:space="preserve"><value>Wave L – partial {0}</value></data>
+  <data name="WbTitleR" xml:space="preserve"><value>Wave R – partial {0}</value></data>
+  <data name="WbButtonTip" xml:space="preserve"><value>Vybrat wave: banky AX-Edge, podle kategorie, s hledáním</value></data>
+  <data name="WbBanks" xml:space="preserve"><value>BANKY WAVES</value></data>
+  <data name="WbCategoriesTip" xml:space="preserve"><value>AX-Edge posílá jen názvy; kategorie jsou podle nich odhadnuté</value></data>
+  <data name="WbInternal" xml:space="preserve"><value>Interní</value></data>
+  <data name="WbSearch" xml:space="preserve"><value>Hledat název nebo číslo wave…</value></data>
+  <data name="WbHint" xml:space="preserve"><value>Dvojklikem wave použiješ</value></data>
+  <data name="WbUse" xml:space="preserve"><value>Použít wave</value></data>
+  <data name="WbNow" xml:space="preserve"><value>Teď: {0}</value></data>
+  <data name="WbReload" xml:space="preserve"><value>Načíst znovu z AX-Edge</value></data>
+  <data name="WbReloadTip" xml:space="preserve"><value>Načte názvy waves z AX-Edge znovu (po instalaci expanze)</value></data>
+  <data name="WbReading" xml:space="preserve"><value>Načítám názvy waves z AX-Edge…</value></data>
+  <data name="WbReadingProgress" xml:space="preserve"><value>Načítám názvy waves z AX-Edge… {0}/{1}</value></data>
+  <data name="WbReadFailed" xml:space="preserve"><value>Načtení názvů waves selhalo: {0}</value></data>
+  <data name="WbNeedsUnit" xml:space="preserve"><value>Názvy waves se berou z AX-Edge. Stačí ho jednou připojit a editor si je zapamatuje.</value></data>
+  <data name="WbNoList" xml:space="preserve"><value>Názvy waves zatím chybí – použij „Načíst znovu z AX-Edge“.</value></data>
+  <data name="WbNoMatch" xml:space="preserve"><value>Žádná wave neodpovídá.</value></data>
+  <data name="StLoadingWaves" xml:space="preserve"><value>Načítám názvy waves</value></data>
+  <data name="TeVisual" xml:space="preserve"><value>Visual</value></data>
+  <data name="TeDetail" xml:space="preserve"><value>Detail</value></data>
+  <data name="TeVisualTip" xml:space="preserve"><value>Grafy jednoho partialu: tahej body obálek (jako VISUAL EDIT v Zenology)</value></data>
+  <data name="TeDetailTip" xml:space="preserve"><value>Všechny parametry všech čtyř partialů po sekcích (jako PRO EDIT v Zenology)</value></data>
+  <data name="TeVisualHint" xml:space="preserve"><value>Táhni bod: do strany = čas, nahoru/dolů = úroveň</value></data>
+  <data name="TeStructureTab" xml:space="preserve"><value>STRUCTURE</value></data>
+  <data name="TeStructureTip" xml:space="preserve"><value>Jak jsou partialy spárované a jejich rozsahy kláves a velocity</value></data>
+  <data name="TeStructureHint" xml:space="preserve"><value>Klikni na partial a uprav ho, táhni okraje rozsahu, hlasitost nebo send</value></data>
+  <data name="TeRoutingDry" xml:space="preserve"><value>vlastní CHO/REV sendy</value></data>
+  <data name="TeImportZenology" xml:space="preserve"><value>Import ze ZENOLOGY…</value></data>
+  <data name="TeImportZenologyTip" xml:space="preserve"><value>Načte tón z banky ZENOLOGY (.bin) nebo exportu tónu (.svz) do tohoto tónu. Do AX-Edge se nic nezapíše, dokud neklikneš na Uložit.</value></data>
+  <data name="ZpFileType" xml:space="preserve"><value>Banka nebo export tónu ZENOLOGY</value></data>
+  <data name="ZpTitle" xml:space="preserve"><value>Tóny ZENOLOGY – {0}</value></data>
+  <data name="ZpHint" xml:space="preserve"><value>Vybraný tón nahradí upravovaný {0}; Uložit ho uloží, Vrátit změny ho zruší</value></data>
+  <data name="ZpUse" xml:space="preserve"><value>Použít tón</value></data>
+  <data name="ZpSearch" xml:space="preserve"><value>Hledat název nebo kategorii</value></data>
+  <data name="ZpUnreadable" xml:space="preserve"><value>nelze přečíst</value></data>
+  <data name="ZpCannotUse" xml:space="preserve"><value>Tento tón nejde použít: {0}</value></data>
+  <data name="ZpReadFailed" xml:space="preserve"><value>Soubor ZENOLOGY nejde přečíst: {0}</value></data>
+  <data name="ZpNoTones" xml:space="preserve"><value>{0} neobsahuje žádné tóny (prázdné pozice banky se přeskakují).</value></data>
+  <data name="ZpImported" xml:space="preserve"><value>Importován „{0}“ z {1} – kliknutím na Uložit ho uložíš do {2}.</value></data>
+  <data name="TeEditPartToneTip" xml:space="preserve"><value>Otevře tento uživatelský zvuk v editoru zvuku. Uložení změní každý program, který ho používá.</value></data>
+  <data name="TePresetNotEditable" xml:space="preserve"><value>Preset zvuky a zvuky z rozšíření nejde upravovat. Pro jiný zvuk vyber uživatelský zvuk (třeba importovaný ze ZENOLOGY).</value></data>
+  <data name="BkTabPrograms" xml:space="preserve"><value>Programy ({0})</value></data>
+  <data name="BkTabTones" xml:space="preserve"><value>Zvuky ({0})</value></data>
+  <data name="BkConfirmRestoreTone" xml:space="preserve"><value>{0} {1} ze zálohy přepíše uživatelský zvuk {2} ({3}) v nástroji. Každý program, který {2} používá, bude znít jinak. Zvuk se nejdřív zazálohuje.</value></data>
+  <data name="BkToneMissing" xml:space="preserve"><value>Záloha neobsahuje soubor pro {0}.</value></data>
+  <data name="TeUndone" xml:space="preserve"><value>Vráceno zpět.</value></data>
+  <data name="TeRedone" xml:space="preserve"><value>Znovu provedeno.</value></data>
+  <data name="TePartialCopyTitle" xml:space="preserve"><value>Partial</value></data>
+  <data name="TePartialTo" xml:space="preserve"><value>do / s</value></data>
+  <data name="TePartialCopy" xml:space="preserve"><value>Kopírovat</value></data>
+  <data name="TePartialCopyTip" xml:space="preserve"><value>Všechna nastavení prvního partialu nahradí druhý (jeho vypínač zůstane). Zpět to vrátí.</value></data>
+  <data name="TePartialSwap" xml:space="preserve"><value>Prohodit</value></data>
+  <data name="TePartialSwapTip" xml:space="preserve"><value>Oba partialy si vymění místo, i s vypínači. Zpět to vrátí.</value></data>
+  <data name="TePartialCopied" xml:space="preserve"><value>Partial {0} zkopírován do partialu {1}.</value></data>
+  <data name="TePartialsSwapped" xml:space="preserve"><value>Partialy {0} a {1} prohozeny.</value></data>
+  <data name="TeTools" xml:space="preserve"><value>Nástroje…</value></data>
+  <data name="TeToolsTip" xml:space="preserve"><value>Import tónu ze ZENOLOGY, kopírování a prohození partialů</value></data>
+  <data name="TePartialsCaption" xml:space="preserve"><value>KOPÍROVAT / PROHODIT PARTIALY</value></data>
+  <data name="TeInitCaption" xml:space="preserve"><value>INICIALIZACE</value></data>
+  <data name="TeInitPartial" xml:space="preserve"><value>Inicializovat partial</value></data>
+  <data name="TeInitPartialTip" xml:space="preserve"><value>Vrátí partial na výchozí hodnoty (INITIAL TONE ze ZENOLOGY). Jeho vypínač zůstane, jak je. Zpět to vrátí.</value></data>
+  <data name="TeInitTone" xml:space="preserve"><value>Inicializovat celý zvuk</value></data>
+  <data name="TeInitToneTip" xml:space="preserve"><value>Začne zvuk od nuly: výchozí zvuk ze ZENOLOGY s názvem INIT TONE, zapnutý partial 1. Nic se neuloží, dokud neuložíš; Zpět to vrátí.</value></data>
+  <data name="TePartialInitialized" xml:space="preserve"><value>Partial {0} inicializován.</value></data>
+  <data name="TeToneInitialized" xml:space="preserve"><value>Zvuk inicializován (INIT TONE). Zpět to vrátí.</value></data>
+  <data name="TeSaveCopyCaption" xml:space="preserve"><value>ULOŽIT KOPII DO SLOTU</value></data>
+  <data name="TeSaveCopyTo" xml:space="preserve"><value>Uložit kopii do {0}…</value></data>
+  <data name="TeSaveCopyTip" xml:space="preserve"><value>Zapíše tón v současné podobě do jiného slotu uživatelského zvuku (nejdřív ho zazálohuje). Toto okno zůstane u svého tónu a jeho úpravy zůstanou neuložené.</value></data>
+  <data name="TeSaveCopyConfirm" xml:space="preserve"><value>„{0}“ přepíše uživatelský zvuk {1} ({2}) v nástroji. Každý program, který {1} používá, bude znít jinak. Slot se nejdřív zazálohuje.</value></data>
+  <data name="TeCopySaved" xml:space="preserve"><value>Kopie uložena do {0}.</value></data>
+  <data name="TeCopySavedWithBackup" xml:space="preserve"><value>Kopie uložena do {0} a ověřena. Předchozí zvuk je v {1}</value></data>
 </root>
